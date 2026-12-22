@@ -1,0 +1,521 @@
+<div class="px-4 pt-5 pb-16 sm:px-7 sm:pt-6 xl:px-9 xl:pt-8">
+  <!-- ===================== CABECERA ===================== -->
+  <header class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+    <div class="min-w-0">
+      <p class="etiqueta text-oliva">Panel · Fidelidad</p>
+      <h1 class="mt-1.5 font-display text-[clamp(2.5rem,4.6vw,3.6rem)] leading-[0.9] uppercase">
+        Fidelidad
+      </h1>
+      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-oliva">
+        Configura la tarjeta de sellos, revisa quién tiene el premio listo o está a un sello, y
+        entra a la ficha de cada cliente para registrar visitas, ajustar sellos o canjear.
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5">
+      <span class="chip" [class.chip-lima]="activa()" [class.chip-ambar]="!activa()">
+        <span class="punto-vivo" [class.opacity-40]="!activa()" aria-hidden="true"></span>
+        {{ activa() ? 'Programa activo' : 'Programa en pausa' }}
+      </span>
+      <a routerLink="/admin/escanear" class="btn btn-tinta btn-sm min-h-11">
+        <app-icono nombre="qr" [tamano]="16" />
+        Escanear tarjeta
+      </a>
+    </div>
+  </header>
+
+  <div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] xl:items-start">
+    <!-- ===================== CONFIGURACIÓN + PREVIEW ===================== -->
+    <div class="min-w-0">
+      @if (cargandoConfig() && !original()) {
+        <div
+          class="flex items-center gap-3 rounded-[24px] border-2 border-dashed border-tinta/25 bg-hueso p-6 text-sm text-oliva"
+          role="status"
+          aria-live="polite"
+        >
+          <span class="cargando-spinner" aria-hidden="true"></span>
+          Cargando configuración…
+        </div>
+      } @else if (errorConfig(); as mensaje) {
+        <div class="alerta-caja alerta-caja-error" role="alert">
+          <app-icono nombre="alerta" [tamano]="20" class="mt-0.5 shrink-0" />
+          <div class="min-w-0">
+            <p class="font-semibold">No se pudo cargar la configuración.</p>
+            <p class="mt-0.5">{{ mensaje }}</p>
+            <button type="button" class="btn btn-linea btn-sm mt-2.5 min-h-11" (click)="cargarConfig()">
+              <app-icono nombre="reiniciar" [tamano]="15" />
+              Reintentar
+            </button>
+          </div>
+        </div>
+      } @else {
+        <form
+          class="rounded-[26px] border-2 border-tinta bg-hueso p-4 shadow-[4px_4px_0_0_#0b0c0a] sm:p-5"
+          (submit)="guardarConfig(); $event.preventDefault()"
+          novalidate
+          aria-labelledby="config-titulo"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="etiqueta text-oliva">Programa de sellos</p>
+              <h2 id="config-titulo" class="mt-0.5 font-display text-[2rem] leading-none uppercase">
+                Configuración
+              </h2>
+            </div>
+            <span class="hidden h-11 w-11 items-center justify-center rounded-2xl border-2 border-tinta bg-lima sm:flex" aria-hidden="true">
+              <app-icono nombre="tarjeta" [tamano]="22" />
+            </span>
+          </div>
+
+          <div class="mt-4 grid gap-3.5">
+            <div class="campo">
+              <label for="fid-nombre" class="campo-label">
+                Nombre de la tarjeta
+                <span class="campo-opcional">1–120 caracteres</span>
+              </label>
+              <input
+                id="fid-nombre"
+                name="nombre"
+                type="text"
+                class="input"
+                maxlength="120"
+                autocomplete="off"
+                placeholder="Tarjeta de fidelidad"
+                [value]="nombre()"
+                (input)="alCambiarNombre($event)"
+                [disabled]="guardando()"
+              />
+            </div>
+
+            <div class="grid gap-3.5 sm:grid-cols-2">
+              <div class="campo">
+                <label for="fid-sellos" class="campo-label">
+                  Sellos requeridos
+                  <span class="campo-opcional">2–20</span>
+                </label>
+                <input
+                  id="fid-sellos"
+                  name="sellosRequeridos"
+                  type="number"
+                  class="input fid-sellos-input"
+                  inputmode="numeric"
+                  min="2"
+                  max="20"
+                  step="1"
+                  [value]="sellosTexto()"
+                  (input)="alCambiarSellos($event)"
+                  [disabled]="guardando()"
+                  [attr.aria-invalid]="!sellosValido() ? 'true' : null"
+                  aria-describedby="fid-sellos-ayuda"
+                />
+                <p id="fid-sellos-ayuda" class="ayuda">
+                  Al completar esta cantidad el premio queda listo para canjear.
+                </p>
+              </div>
+              <div class="campo">
+                <label for="fid-premio" class="campo-label">
+                  Premio
+                  <span class="campo-opcional">1–160 caracteres</span>
+                </label>
+                <input
+                  id="fid-premio"
+                  name="premio"
+                  type="text"
+                  class="input"
+                  maxlength="160"
+                  autocomplete="off"
+                  placeholder="Corte gratis"
+                  [value]="premio()"
+                  (input)="alCambiarPremio($event)"
+                  [disabled]="guardando()"
+                />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-tinta/15 bg-white px-3.5 py-2.5">
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-tinta">Programa activo</p>
+                <p class="mt-0.5 text-[0.8rem] leading-snug text-oliva">
+                  @if (activa()) {
+                    Se suman sellos al finalizar citas y al registrar visitas.
+                  } @else {
+                    En pausa: no se suman sellos nuevos; los canjes de premios ganados siguen disponibles.
+                  }
+                </p>
+              </div>
+              <button
+                type="button"
+                class="interruptor shrink-0"
+                role="switch"
+                [attr.aria-checked]="activa()"
+                aria-label="Programa de fidelidad activo"
+                [disabled]="guardando()"
+                (click)="alternarActiva()"
+              >
+                <span class="interruptor-pista" aria-hidden="true"><span class="interruptor-bola"></span></span>
+                {{ activa() ? 'Activo' : 'En pausa' }}
+              </button>
+            </div>
+          </div>
+
+          <p class="mt-3 flex items-start gap-2 rounded-xl border border-tinta/15 bg-papel px-3 py-2 text-[0.8rem] leading-snug text-oliva">
+            <app-icono nombre="info" [tamano]="15" class="mt-0.5 shrink-0" />
+            <span>
+              Cambiar los sellos requeridos <strong class="font-semibold text-tinta">no recalcula</strong>
+              los sellos acumulados: cada tarjeta mantiene su saldo y solo cambia cuándo queda
+              “Premio listo”. El color y logo de la tarjeta salen de la marca actual del negocio.
+            </span>
+          </p>
+
+          @if (errorGuardar(); as mensaje) {
+            <div class="alerta-caja alerta-caja-error mt-3.5" role="alert">
+              <app-icono nombre="alerta" [tamano]="18" class="mt-0.5 shrink-0" />
+              <span class="min-w-0">{{ mensaje }}</span>
+            </div>
+          }
+          @if (mensajeGuardar(); as mensaje) {
+            <p class="mt-3.5 inline-flex items-center gap-1.5 text-sm font-semibold text-tinta" role="status">
+              <app-icono nombre="check" [tamano]="16" />
+              {{ mensaje }}
+            </p>
+          }
+
+          <div class="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            <button
+              type="submit"
+              class="btn btn-lima min-h-12 w-full sm:w-auto"
+              [disabled]="guardando() || !hayCambios()"
+            >
+              <app-icono nombre="check" [tamano]="17" />
+              {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
+            </button>
+            @if (hayCambios() && !guardando()) {
+              <button type="button" class="btn btn-linea btn-sm min-h-11 w-full sm:w-auto" (click)="descartarCambios()">
+                Descartar cambios
+              </button>
+            }
+            @if (!hayCambios() && original()) {
+              <span class="font-mono text-[0.62rem] font-bold tracking-[0.08em] text-oliva uppercase">
+                Sin cambios pendientes
+              </span>
+            }
+          </div>
+        </form>
+
+        <!-- ===================== RESEÑA POST-ATENCIÓN ===================== -->
+        <section
+          class="mt-6 rounded-[26px] border-2 border-tinta bg-hueso p-4 shadow-[4px_4px_0_0_#0b0c0a] sm:p-5"
+          aria-labelledby="resena-titulo"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="etiqueta text-oliva">Post-atención</p>
+              <h2 id="resena-titulo" class="mt-0.5 font-display text-[2rem] leading-none uppercase">
+                Reseña post-atención
+              </h2>
+            </div>
+            <span
+              class="hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-tinta bg-lima sm:flex"
+              aria-hidden="true"
+            >
+              <app-icono nombre="destello" [tamano]="22" />
+            </span>
+          </div>
+          <p class="mt-1.5 text-[0.84rem] leading-relaxed text-oliva">
+            Pegá el link de reseña de tu negocio (Google Maps u otra URL http/https). Al
+            <strong class="font-semibold text-tinta">Finalizar</strong> una cita, el panel del dueño
+            y la agenda del barbero muestran un QR y el link para pedírsela al cliente.
+            <strong class="font-semibold text-tinta">Es manual:</strong> el envío automático por
+            WhatsApp es fase 2 (no hay cooldown ni mensajes todavía).
+          </p>
+
+          @if (cargandoResena() && resenaOriginal() === null && !resenaTexto()) {
+            <p
+              class="mt-3 flex items-center gap-2 text-[0.82rem] text-oliva"
+              role="status"
+              aria-live="polite"
+            >
+              <span class="cargando-spinner" aria-hidden="true"></span>
+              Cargando link de reseña…
+            </p>
+          } @else {
+            <form
+              class="mt-3.5 grid gap-3"
+              (submit)="guardarResena(); $event.preventDefault()"
+              novalidate
+              aria-label="Configurar link de reseña"
+            >
+              <div class="campo">
+                <label for="fid-resena-url" class="campo-label">
+                  URL de reseña
+                  <span class="campo-opcional">Google Maps u otra · máx. 500</span>
+                </label>
+                <input
+                  id="fid-resena-url"
+                  name="urlResena"
+                  type="url"
+                  class="input"
+                  maxlength="500"
+                  inputmode="url"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  placeholder="https://maps.app.goo.gl/..."
+                  [value]="resenaTexto()"
+                  (input)="alCambiarResena($event)"
+                  [disabled]="guardandoResena()"
+                  [attr.aria-invalid]="errorResena() ? 'true' : null"
+                  aria-describedby="fid-resena-ayuda"
+                />
+                <p id="fid-resena-ayuda" class="ayuda">
+                  Cualquier enlace <code>http://</code> o <code>https://</code> (Google Maps, g.page,
+                  etc.). Dejalo vacío o tocá “Quitar” para eliminarlo.
+                </p>
+              </div>
+
+              <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                <div class="flex min-h-11 min-w-0 items-center">
+                  @if (resenaPreviewUrl(); as urlPreview) {
+                    <div class="flex min-w-0 items-center gap-3 rounded-2xl border-2 border-tinta bg-white p-2.5">
+                      <div class="w-20 shrink-0 sm:w-24">
+                        <app-qr
+                          [texto]="urlPreview"
+                          etiqueta="Vista previa del QR de reseña"
+                          [resolucion]="360"
+                        />
+                      </div>
+                      <div class="min-w-0">
+                        <p class="font-mono text-[0.6rem] font-bold tracking-[0.1em] text-oliva uppercase">
+                          Vista previa del QR
+                        </p>
+                        <p class="mt-1 font-mono text-[0.7rem] leading-snug font-semibold break-all text-tinta">
+                          {{ urlPreview }}
+                        </p>
+                      </div>
+                    </div>
+                  } @else if (resenaTexto().trim().length > 0) {
+                    <p class="text-[0.8rem] leading-snug text-oliva">
+                      Ingresá un enlace <code>http://</code> o <code>https://</code> válido para ver
+                      la vista previa del QR.
+                    </p>
+                  } @else {
+                    <p class="text-[0.8rem] leading-snug text-oliva">
+                      Sin URL configurada: al finalizar una cita se mantiene el aviso normal, sin QR
+                      de reseña.
+                    </p>
+                  }
+                </div>
+                <div class="flex flex-col gap-2 sm:flex-row">
+                  <button
+                    type="submit"
+                    class="btn btn-tinta btn-sm min-h-11"
+                    [disabled]="guardandoResena() || !resenaCambios()"
+                  >
+                    <app-icono nombre="check" [tamano]="16" />
+                    {{ guardandoResena() ? 'Guardando…' : 'Guardar reseña' }}
+                  </button>
+                  @if (resenaHayGuardada() || resenaTexto().trim().length > 0) {
+                    <button
+                      type="button"
+                      class="btn btn-linea btn-sm min-h-11"
+                      [disabled]="guardandoResena()"
+                      (click)="limpiarResena()"
+                    >
+                      <app-icono nombre="basura" [tamano]="15" />
+                      Quitar
+                    </button>
+                  }
+                </div>
+              </div>
+            </form>
+          }
+
+          @if (errorResena(); as mensaje) {
+            <div class="alerta-caja alerta-caja-error mt-3" role="alert">
+              <app-icono nombre="alerta" [tamano]="18" class="mt-0.5 shrink-0" />
+              <span class="min-w-0">{{ mensaje }}</span>
+            </div>
+          }
+          @if (mensajeResena(); as mensaje) {
+            <p class="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-tinta" role="status">
+              <app-icono nombre="check" [tamano]="16" />
+              {{ mensaje }}
+            </p>
+          }
+        </section>
+
+        <!-- ===================== VISTA PREVIA EN VIVO ===================== -->
+        <section class="mt-6" aria-labelledby="preview-titulo">
+          <div class="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p class="etiqueta text-oliva">Vista previa en vivo</p>
+              <h2 id="preview-titulo" class="mt-0.5 font-display text-[1.9rem] leading-none uppercase">
+                Tarjeta de tus clientes
+              </h2>
+            </div>
+            <span class="chip">Marca actual</span>
+          </div>
+          <p class="mt-1.5 text-[0.82rem] leading-relaxed text-oliva">
+            Se actualiza mientras escribes. Así verán tus clientes su tarjeta al abrir el enlace.
+          </p>
+          <div class="mx-auto mt-4 w-full max-w-[24rem]">
+            <app-tarjeta-fidelidad
+              modo="preview"
+              [nombreNegocio]="nombreNegocioPreview()"
+              [logoUrl]="logoNegocio()"
+              [colorMarca]="colorMarca()"
+              [tarjetaNombre]="nombrePreview()"
+              clienteNombre="Cliente ejemplo"
+              [sellos]="sellosPreviewMuestra()"
+              [requeridos]="sellosPreview()"
+              [premio]="premioPreview()"
+              [programaActivo]="activa()"
+              codigo="7K3P9Q"
+              [urlQr]="urlPreview()"
+            />
+          </div>
+        </section>
+      }
+    </div>
+
+    <!-- ===================== LISTAS DE TARJETAS ===================== -->
+    <section
+      class="min-w-0 rounded-[26px] border-2 border-tinta bg-hueso p-4 shadow-[4px_4px_0_0_#0b0c0a] sm:p-5"
+      aria-labelledby="tarjetas-titulo"
+    >
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p class="etiqueta text-oliva">Clientes con tarjeta</p>
+          <h2 id="tarjetas-titulo" class="mt-0.5 font-display text-[2rem] leading-none uppercase">
+            Tarjetas
+          </h2>
+        </div>
+        <button
+          type="button"
+          class="btn btn-linea btn-sm btn-icono min-h-11"
+          (click)="cargarLista(filtro())"
+          [disabled]="cargandoLista()"
+          aria-label="Actualizar listas de tarjetas"
+        >
+          <app-icono nombre="reiniciar" [tamano]="16" />
+        </button>
+      </div>
+      <p class="mt-1.5 text-[0.82rem] leading-relaxed text-oliva">
+        “Inactivos” = clientes sin cita ni sello en los últimos 60 días desde su alta o última
+        actividad. Toca una fila para abrir la ficha del cliente y operar sus sellos.
+      </p>
+
+      <!-- Filtros con contadores -->
+      <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Filtrar tarjetas">
+        @for (f of filtros; track f.id) {
+          <button
+            type="button"
+            class="filtro-tab min-h-11"
+            [class.filtro-tab-activo]="filtro() === f.id"
+            [attr.aria-pressed]="filtro() === f.id"
+            (click)="seleccionarFiltro(f.id)"
+          >
+            <app-icono [nombre]="f.icono" [tamano]="15" />
+            {{ f.etiqueta }}
+            <span class="filtro-contador">{{ contadorDe(f.id) }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="mt-4" aria-live="polite">
+        @if (cargandoLista() && !cargadoLista()) {
+          <div
+            class="flex items-center gap-3 rounded-2xl border-2 border-dashed border-tinta/25 bg-papel p-5 text-sm text-oliva"
+            role="status"
+          >
+            <span class="cargando-spinner" aria-hidden="true"></span>
+            Cargando tarjetas…
+          </div>
+        } @else if (errorLista() && tarjetas().length === 0) {
+          <div class="alerta-caja alerta-caja-error" role="alert">
+            <app-icono nombre="alerta" [tamano]="18" class="mt-0.5 shrink-0" />
+            <div class="min-w-0">
+              <p>{{ errorLista() }}</p>
+              <button type="button" class="btn btn-linea btn-sm mt-2 min-h-11" (click)="cargarLista(filtro())">
+                <app-icono nombre="reiniciar" [tamano]="15" />
+                Reintentar
+              </button>
+            </div>
+          </div>
+        } @else if (tarjetas().length === 0) {
+          <div class="rounded-2xl border-2 border-dashed border-tinta/30 bg-papel px-4 py-7 text-center">
+            <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full border-2 border-tinta bg-lima" aria-hidden="true">
+              <app-icono nombre="tarjeta" [tamano]="22" />
+            </span>
+            <p class="mt-3 text-[0.95rem] font-bold text-tinta">{{ etiquetaVacio(filtro()) }}</p>
+            <p class="mx-auto mt-1 max-w-sm text-[0.82rem] leading-relaxed text-oliva">
+              {{ pistaVacio(filtro()) }}
+            </p>
+          </div>
+        } @else {
+          @if (cargandoLista()) {
+            <p class="mb-2 inline-flex items-center gap-2 font-mono text-[0.62rem] font-bold tracking-[0.08em] text-oliva uppercase" role="status">
+              <span class="cargando-spinner" aria-hidden="true"></span>
+              Actualizando…
+            </p>
+          }
+          <ul class="grid gap-2.5 md:grid-cols-2 xl:grid-cols-1">
+            @for (t of tarjetas(); track t.clienteId) {
+              <li>
+                <a
+                  class="tarjeta-fila"
+                  [routerLink]="['/admin/clientes']"
+                  [queryParams]="{ cliente: t.clienteId }"
+                  [attr.aria-label]="
+                    'Abrir ficha de ' + t.nombre + ': ' + t.sellosActuales + ' de ' + t.sellosRequeridos + ' sellos' +
+                    (t.premioListo ? ', premio listo' : '') +
+                    (t.inactivo ? ', inactivo' : '')
+                  "
+                >
+                  <span class="tarjeta-fila-avatar" aria-hidden="true">{{ inicialDe(t.nombre) }}</span>
+                  <span class="min-w-0 flex-1">
+                    <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span class="truncate text-[1rem] leading-tight font-bold">{{ t.nombre }}</span>
+                      @if (t.bloqueado) {
+                        <span class="estado-chip estado-chip-aviso">
+                          <app-icono nombre="candado" [tamano]="11" />
+                          Bloqueado
+                        </span>
+                      }
+                    </span>
+                    <span class="mt-0.5 block font-mono text-[0.72rem] font-semibold text-oliva">
+                      {{ formatearTelefono(t.telefono) }}
+                      @if (t.tarjetaCodigo) {
+                        · Código {{ t.tarjetaCodigo }}
+                      }
+                    </span>
+                    <span class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      <span class="dato-chip" [class.dato-chip-listo]="t.premioListo">
+                        <app-icono nombre="check" [tamano]="11" />
+                        {{ t.sellosActuales }} / {{ t.sellosRequeridos }} sellos
+                      </span>
+                      @if (t.premioListo) {
+                        <span class="estado-chip estado-chip-pendiente">
+                          <app-icono nombre="destello" [tamano]="11" />
+                          Premio listo
+                        </span>
+                      } @else if (!t.programaActivo) {
+                        <span class="estado-chip estado-chip-cerrada">Programa en pausa</span>
+                      }
+                      @if (t.inactivo) {
+                        <span class="estado-chip estado-chip-cerrada">
+                          <app-icono nombre="reloj" [tamano]="11" />
+                          Inactivo
+                        </span>
+                      }
+                    </span>
+                  </span>
+                  <app-icono nombre="flecha-derecha" [tamano]="17" class="shrink-0 text-oliva" />
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </section>
+  </div>
+</div>

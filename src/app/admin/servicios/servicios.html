@@ -1,0 +1,1133 @@
+<div class="px-4 pt-5 pb-16 sm:px-7 sm:pt-6 xl:px-9 xl:pt-8">
+  <!-- ===================== CABECERA ===================== -->
+  <header class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+    <div class="min-w-0">
+      <p class="etiqueta text-oliva">Panel · Configuración</p>
+      <h1 class="mt-1.5 font-display text-[clamp(2.5rem,4.6vw,3.6rem)] uppercase leading-[0.9]">
+        Servicios y equipo
+      </h1>
+      <p class="mt-2 max-w-2xl text-sm text-oliva">
+        Lo que ofreces y quién lo hace. Los servicios, el equipo y sus accesos se guardan en el
+        servidor. Los horarios del local, del equipo, los bloqueos y las reglas de agenda se
+        configuran en <strong class="font-semibold text-tinta">Horarios</strong>.
+      </p>
+    </div>
+    <button
+      type="button"
+      class="btn btn-tinta btn-sm min-h-11 shrink-0 self-start xl:self-auto"
+      (click)="tab() === 'servicios' ? abrirNuevoServicio() : abrirNuevoBarbero()"
+    >
+      <app-icono nombre="mas" [tamano]="16" />
+      {{ tab() === 'servicios' ? 'Nuevo servicio' : 'Nuevo barbero' }}
+    </button>
+  </header>
+
+  <!-- ===================== TABS ===================== -->
+  <div
+    class="mt-6 flex max-w-full flex-wrap items-end gap-1 border-b-2 border-tinta"
+    role="tablist"
+    aria-label="Configuración del negocio"
+  >
+    <button
+      id="tab-servicios"
+      type="button"
+      role="tab"
+      class="tab-btn"
+      [class.tab-btn-activa]="tab() === 'servicios'"
+      [attr.aria-selected]="tab() === 'servicios'"
+      [attr.tabindex]="tab() === 'servicios' ? 0 : -1"
+      aria-controls="panel-servicios"
+      (click)="cambiarTab('servicios')"
+      (keydown)="alPresionarTab($event, 'servicios')"
+    >
+      Servicios
+      <span class="tab-contador">{{ servicios().length }}</span>
+    </button>
+    <button
+      id="tab-equipo"
+      type="button"
+      role="tab"
+      class="tab-btn"
+      [class.tab-btn-activa]="tab() === 'equipo'"
+      [attr.aria-selected]="tab() === 'equipo'"
+      [attr.tabindex]="tab() === 'equipo' ? 0 : -1"
+      aria-controls="panel-equipo"
+      (click)="cambiarTab('equipo')"
+      (keydown)="alPresionarTab($event, 'equipo')"
+    >
+      Equipo
+      <span class="tab-contador">{{ barberos().length }}</span>
+    </button>
+  </div>
+
+  @if (tab() === 'servicios') {
+    <!-- ===================== PANEL: SERVICIOS ===================== -->
+    <section
+      id="panel-servicios"
+      role="tabpanel"
+      aria-labelledby="tab-servicios"
+      tabindex="0"
+      class="mt-5 outline-offset-4"
+    >
+      @if (cargando() && !cargado()) {
+        <div
+          class="flex items-center gap-3 rounded-[22px] border-2 border-dashed border-tinta/35 bg-hueso p-6 text-sm text-oliva"
+          role="status"
+          aria-live="polite"
+        >
+          <span class="cargando-spinner" aria-hidden="true"></span>
+          Cargando servicios y barberos…
+        </div>
+      } @else if (!cargado()) {
+        <div class="alerta-panel" role="alert">
+          <app-icono nombre="alerta" [tamano]="20" class="mt-0.5 shrink-0" />
+          <div class="min-w-0">
+            <p class="font-semibold">No se pudieron cargar los servicios.</p>
+            <p class="mt-0.5 text-oliva">
+              {{ errorCarga() ?? 'Revisa tu conexión e intenta nuevamente.' }}
+            </p>
+            <button type="button" class="btn btn-linea btn-sm mt-3 min-h-11" (click)="cargar()">
+              <app-icono nombre="reiniciar" [tamano]="15" />
+              Reintentar
+            </button>
+          </div>
+        </div>
+      } @else {
+        @if (errorCarga()) {
+          <div class="alerta-panel mb-4" role="alert">
+            <app-icono nombre="alerta" [tamano]="20" class="mt-0.5 shrink-0" />
+            <div class="min-w-0 flex-1">
+              <p class="font-semibold">La lista podría estar desactualizada.</p>
+              <p class="mt-0.5 text-oliva">{{ errorCarga() }}</p>
+            </div>
+            <button type="button" class="btn btn-linea btn-sm min-h-11 shrink-0" (click)="cargar()">
+              Reintentar
+            </button>
+          </div>
+        }
+
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p class="text-sm text-oliva">
+            <strong class="font-semibold text-tinta">{{ totalActivos() }} de {{ servicios().length }}</strong>
+            servicios activos para reservar en línea. Los inactivos no aparecen en la landing.
+          </p>
+          <p class="font-mono text-[0.6rem] font-semibold tracking-[0.1em] text-oliva uppercase">
+            Precios en soles (S/) · Duraciones en minutos
+          </p>
+        </div>
+
+        <ul class="mt-4 space-y-3">
+          @for (servicio of servicios(); track servicio.id; let i = $index) {
+            <li
+              class="servicio-fila grid gap-4 rounded-[22px] border-2 border-tinta bg-hueso p-4 sm:p-5 xl:grid-cols-[minmax(0,1fr)_auto_auto] xl:items-center"
+              [class.servicio-inactivo]="!servicio.activo"
+            >
+              <div class="flex min-w-0 items-start gap-3.5">
+                <span
+                  class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-tinta"
+                  [class.bg-lima]="servicio.activo"
+                  [class.bg-papel]="!servicio.activo"
+                  aria-hidden="true"
+                >
+                  <app-icono [nombre]="iconoDeServicio(servicio)" [tamano]="24" />
+                </span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <span class="font-mono text-[0.6rem] font-bold tracking-[0.12em] text-oliva">
+                      {{ i + 1 < 10 ? '0' : '' }}{{ i + 1 }}
+                    </span>
+                    <h2 class="min-w-0 font-display text-[1.55rem] leading-none uppercase break-words">
+                      {{ servicio.nombre }}
+                    </h2>
+                    @if (!servicio.activo) {
+                      <span class="chip">Inactivo</span>
+                    }
+                    @if (servicio.categoria) {
+                      <span class="chip chip-categoria">{{ servicio.categoria }}</span>
+                    }
+                  </div>
+                  @if (servicio.descripcion) {
+                    <p class="mt-1.5 text-[0.85rem] leading-snug text-oliva">
+                      {{ servicio.descripcion }}
+                    </p>
+                  } @else {
+                    <p class="mt-1.5 text-[0.85rem] leading-snug text-oliva italic">
+                      Sin descripción.
+                    </p>
+                  }
+                  <ul class="mt-2.5 flex flex-wrap gap-1.5" aria-label="Barberos habilitados">
+                    @for (b of barberosDe(servicio); track b.id) {
+                      <li
+                        class="inline-flex items-center gap-1.5 rounded-full border border-tinta/20 bg-papel px-2 py-0.5 font-mono text-[0.58rem] font-semibold tracking-[0.06em] uppercase"
+                      >
+                        <span
+                          class="flex h-4 w-4 items-center justify-center rounded-full bg-tinta text-[0.52rem] font-bold text-lima"
+                          aria-hidden="true"
+                          >{{ inicialDe(b.nombre) }}</span
+                        >
+                        {{ b.nombre }}
+                        @if (!b.activo) {
+                          <span class="text-oliva">(inactivo)</span>
+                        }
+                      </li>
+                    } @empty {
+                      <li
+                        class="font-mono text-[0.6rem] font-semibold tracking-[0.08em] text-ladrillo uppercase"
+                      >
+                        Sin barberos asignados
+                      </li>
+                    }
+                  </ul>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-6 xl:justify-end">
+                <div>
+                  <p class="etiqueta-sm text-oliva">Precio</p>
+                  <p class="mt-0.5 font-display text-[1.7rem] leading-none">
+                    {{ formatearSoles(servicio.precio) }}
+                  </p>
+                </div>
+                <div>
+                  <p class="etiqueta-sm text-oliva">Duración</p>
+                  <p class="mt-1 inline-flex items-center gap-1.5 font-mono text-[0.78rem] font-bold">
+                    <app-icono nombre="reloj" [tamano]="14" />
+                    {{ servicio.duracionMin }} min
+                  </p>
+                </div>
+                <div>
+                  <p class="etiqueta-sm text-oliva">Orden</p>
+                  <p class="mt-1 font-mono text-[0.78rem] font-bold tabular-nums">
+                    {{ servicio.orden }}
+                  </p>
+                </div>
+              </div>
+
+              <div
+                class="flex flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-tinta/12 pt-3 xl:justify-end xl:border-t-0 xl:pt-0"
+              >
+                <button
+                  type="button"
+                  role="switch"
+                  class="interruptor"
+                  [attr.aria-checked]="servicio.activo"
+                  [attr.aria-label]="'Servicio ' + servicio.nombre + ' activo para reservas'"
+                  [disabled]="ocupadoId() !== null"
+                  (click)="alternarActivo(servicio)"
+                >
+                  <span class="interruptor-texto">{{ servicio.activo ? 'Activo' : 'Inactivo' }}</span>
+                  <span class="interruptor-pista" aria-hidden="true">
+                    <span class="interruptor-bola"></span>
+                  </span>
+                </button>
+                <div class="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    class="btn btn-linea btn-icono-sm min-h-11 min-w-11"
+                    (click)="abrirEditarServicio(servicio)"
+                    [attr.aria-label]="'Editar ' + servicio.nombre"
+                    [disabled]="ocupadoId() !== null"
+                  >
+                    <app-icono nombre="lapiz" [tamano]="17" />
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-linea btn-icono-sm min-h-11 min-w-11"
+                    (click)="abrirEliminarServicio(servicio)"
+                    [attr.aria-label]="'Eliminar ' + servicio.nombre"
+                    [disabled]="ocupadoId() !== null"
+                  >
+                    <app-icono nombre="basura" [tamano]="17" />
+                  </button>
+                </div>
+              </div>
+            </li>
+          } @empty {
+            <li class="rounded-[22px] border-2 border-dashed border-tinta/35 p-6 text-sm text-oliva">
+              No hay servicios cargados. Crea el primero con “Nuevo servicio”.
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  } @else {
+    <!-- ===================== PANEL: EQUIPO ===================== -->
+    <section
+      id="panel-equipo"
+      role="tabpanel"
+      aria-labelledby="tab-equipo"
+      tabindex="0"
+      class="mt-5 outline-offset-4"
+    >
+      @if (cargando() && !cargado()) {
+        <div
+          class="flex items-center gap-3 rounded-[22px] border-2 border-dashed border-tinta/35 bg-hueso p-6 text-sm text-oliva"
+          role="status"
+          aria-live="polite"
+        >
+          <span class="cargando-spinner" aria-hidden="true"></span>
+          Cargando equipo…
+        </div>
+      } @else if (!cargado()) {
+        <div class="alerta-panel" role="alert">
+          <app-icono nombre="alerta" [tamano]="20" class="mt-0.5 shrink-0" />
+          <div class="min-w-0">
+            <p class="font-semibold">No se pudo cargar el equipo.</p>
+            <p class="mt-0.5 text-oliva">
+              {{ errorCarga() ?? 'Revisa tu conexión e intenta nuevamente.' }}
+            </p>
+            <button type="button" class="btn btn-linea btn-sm mt-3 min-h-11" (click)="cargar()">
+              <app-icono nombre="reiniciar" [tamano]="15" />
+              Reintentar
+            </button>
+          </div>
+        </div>
+      } @else {
+        @if (errorCarga()) {
+          <div class="alerta-panel mb-4" role="alert">
+            <app-icono nombre="alerta" [tamano]="20" class="mt-0.5 shrink-0" />
+            <div class="min-w-0 flex-1">
+              <p class="font-semibold">La lista podría estar desactualizada.</p>
+              <p class="mt-0.5 text-oliva">{{ errorCarga() }}</p>
+            </div>
+            <button type="button" class="btn btn-linea btn-sm min-h-11 shrink-0" (click)="cargar()">
+              Reintentar
+            </button>
+          </div>
+        }
+
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <p class="max-w-2xl text-sm text-oliva">
+            Cada barbero atiende solo los servicios que tiene asignados. Los barberos inactivos no
+            aparecen como opción al reservar en línea.
+          </p>
+          <p class="shrink-0 font-mono text-[0.6rem] font-semibold tracking-[0.1em] text-oliva uppercase">
+            {{ barberosActivos() }} de {{ barberos().length }} activos
+          </p>
+        </div>
+
+        <div class="nota-horario mt-4" role="note">
+          <app-icono nombre="info" [tamano]="17" class="mt-0.5 shrink-0 text-oliva" />
+          <p>
+            <strong class="font-semibold text-tinta">Datos del equipo en vivo.</strong>
+            Nombre, estado, servicios y acceso se guardan en el servidor. El horario semanal de cada
+            barbero, los bloqueos y las reglas de agenda se editan en la pantalla de Horarios.
+          </p>
+        </div>
+
+        <ul class="mt-4 grid gap-4 lg:grid-cols-3">
+          @for (b of barberos(); track b.id) {
+            <li
+              class="flex min-w-0 flex-col rounded-[24px] border-2 border-tinta bg-hueso p-5"
+              [class.barbero-inactivo]="!b.activo"
+            >
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-3">
+                  @if (mostrarFoto(b)) {
+                    <img
+                      [src]="b.fotoUrl"
+                      [alt]="'Foto de ' + b.nombre"
+                      class="foto-barbero h-14 w-14 shrink-0 rounded-2xl border-2 border-tinta object-cover"
+                      (error)="marcarFotoRota(b.id)"
+                    />
+                  } @else {
+                    <span
+                      class="monograma-s flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-tinta font-display text-[2.2rem] leading-none text-tinta"
+                      [attr.data-tono]="tonoDe(b)"
+                      aria-hidden="true"
+                      >{{ inicialDe(b.nombre) }}</span
+                    >
+                  }
+                  <div class="min-w-0">
+                    <h2 class="font-display text-[1.8rem] leading-none uppercase break-words">
+                      {{ b.nombre }}
+                    </h2>
+                    <p
+                      class="mt-1 font-mono text-[0.58rem] font-bold tracking-[0.12em] text-oliva uppercase"
+                    >
+                      Orden {{ b.orden }} ·
+                      {{ b.serviciosIds.length }}
+                      {{ b.serviciosIds.length === 1 ? 'servicio' : 'servicios' }}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  class="interruptor shrink-0"
+                  [attr.aria-checked]="b.activo"
+                  [attr.aria-label]="'Barbero ' + b.nombre + ' activo para reservas'"
+                  [disabled]="ocupadoId() !== null"
+                  (click)="alternarBarbero(b)"
+                >
+                  <span class="interruptor-pista" aria-hidden="true">
+                    <span class="interruptor-bola"></span>
+                  </span>
+                </button>
+              </div>
+
+              <div
+                class="mt-4 flex items-start gap-2 rounded-2xl border-2 border-dashed border-tinta/25 bg-white/70 px-3 py-2.5"
+              >
+                <app-icono
+                  [nombre]="b.acceso ? 'check' : 'usuarios'"
+                  [tamano]="16"
+                  class="mt-0.5 text-oliva"
+                />
+                <div class="min-w-0 text-[0.8rem] leading-snug">
+                  <p class="font-mono text-[0.56rem] font-bold tracking-[0.1em] text-oliva uppercase">
+                    {{ b.acceso ? 'Acceso al panel' : 'Sin acceso al panel' }}
+                  </p>
+                  @if (b.acceso) {
+                    <p class="mt-0.5 font-semibold break-all text-tinta">{{ b.acceso.correo }}</p>
+                  } @else {
+                    <p class="mt-0.5 text-oliva">
+                      Crea su correo y contraseña para que ingrese y vea solo su agenda.
+                    </p>
+                  }
+                </div>
+              </div>
+
+              <div class="mt-4 flex-1 border-t-2 border-dashed border-tinta/12 pt-3">
+                <p class="etiqueta-sm text-oliva">Servicios asignados</p>
+                <ul class="mt-2 flex flex-wrap gap-1.5">
+                  @for (s of serviciosDe(b); track s.id) {
+                    <li
+                      class="rounded-full border-[1.5px] border-tinta px-2.5 py-1 font-mono text-[0.6rem] font-bold tracking-[0.05em] uppercase"
+                      [class.bg-lima]="s.activo"
+                      [class.bg-papel]="!s.activo"
+                      [class.opacity-50]="!s.activo"
+                      [class.line-through]="!s.activo"
+                    >
+                      {{ s.nombre }}
+                    </li>
+                  } @empty {
+                    <li class="text-[0.8rem] text-oliva">Sin servicios asignados.</li>
+                  }
+                </ul>
+              </div>
+
+              <p class="mt-3 font-mono text-[0.58rem] font-bold tracking-[0.1em] uppercase">
+                <span [class.text-oliva]="!b.activo" [class.text-tinta]="b.activo">{{
+                  b.activo ? 'Disponible para reservas' : 'Inactivo · no recibe reservas'
+                }}</span>
+              </p>
+
+              <div class="mt-4 flex flex-wrap items-center gap-2 border-t-2 border-dashed border-tinta/12 pt-3">
+                <button
+                  type="button"
+                  class="btn btn-linea btn-sm min-h-11 grow"
+                  (click)="abrirEditarBarbero(b)"
+                  [disabled]="ocupadoId() !== null"
+                >
+                  <app-icono nombre="lapiz" [tamano]="16" />
+                  Editar<span class="sr-only"> a {{ b.nombre }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-tinta btn-sm min-h-11 grow"
+                  (click)="abrirAcceso(b)"
+                >
+                  <app-icono nombre="usuarios" [tamano]="16" />
+                  {{ b.acceso ? 'Acceso' : 'Crear acceso' }}<span class="sr-only"> de {{ b.nombre }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-linea btn-icono-sm min-h-11 min-w-11 text-ladrillo"
+                  (click)="abrirEliminarBarbero(b)"
+                  [attr.aria-label]="'Eliminar a ' + b.nombre"
+                  [disabled]="ocupadoId() !== null"
+                >
+                  <app-icono nombre="basura" [tamano]="17" />
+                </button>
+              </div>
+            </li>
+          } @empty {
+            <li
+              class="rounded-[22px] border-2 border-dashed border-tinta/35 p-6 text-sm text-oliva lg:col-span-3"
+            >
+              No hay barberos cargados. Crea el primero con “Nuevo barbero”.
+            </li>
+          }
+        </ul>
+
+        <!-- CTA a la pantalla real de horarios (Tajada 3) -->
+        <section
+          class="cta-horarios mt-8 rounded-[24px] border-2 border-tinta bg-hueso p-5 sm:p-6"
+          aria-labelledby="titulo-horarios-cta"
+        >
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="min-w-0">
+              <p class="etiqueta text-oliva">Horarios y disponibilidad</p>
+              <h2
+                id="titulo-horarios-cta"
+                class="mt-1 font-display text-[2rem] leading-none uppercase"
+              >
+                Horario del local y del equipo
+              </h2>
+              <p class="mt-2 max-w-2xl text-sm text-oliva">
+                El horario semanal del negocio, el de cada barbero, los bloqueos por fecha y las
+                reglas de agenda (granularidad de 15, 30 o 60 minutos, antelación mínima, horizonte
+                y más) se configuran en la pantalla de Horarios.
+              </p>
+            </div>
+            <a
+              routerLink="/admin/horarios"
+              class="btn btn-tinta btn-sm min-h-11 shrink-0 self-start sm:self-auto"
+            >
+              <app-icono nombre="horario" [tamano]="16" />
+              Configurar horarios
+            </a>
+          </div>
+        </section>
+      }
+    </section>
+  }
+</div>
+
+<!-- ===================== DIÁLOGO: CREAR / EDITAR SERVICIO ===================== -->
+<dialog
+  #dlgServicio
+  class="modal"
+  (click)="cerrarSiFondo($event)"
+  (close)="alCerrarServicio()"
+  aria-labelledby="titulo-form-servicio"
+>
+  <div class="modal-panel anim-escala">
+    <div class="flex items-start justify-between gap-4">
+      <div class="min-w-0">
+        <p class="etiqueta text-oliva">Servicios</p>
+        <h2 id="titulo-form-servicio" class="mt-1 font-display text-[2rem] leading-none uppercase">
+          {{ tituloFormServicio() }}
+        </h2>
+      </div>
+      <button
+        type="button"
+        class="btn btn-linea btn-icono-sm min-h-11 min-w-11 shrink-0"
+        (click)="cerrarServicio()"
+        aria-label="Cerrar"
+      >
+        <app-icono nombre="cerrar" [tamano]="18" />
+      </button>
+    </div>
+
+    <div class="mt-5 grid gap-4">
+      @if (errorServicio()) {
+        <div class="alerta-form" role="alert">
+          <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+          <span>{{ errorServicio() }}</span>
+        </div>
+      }
+
+      <div class="campo">
+        <label for="sf-nombre" class="campo-label">Nombre del servicio</label>
+        <input
+          id="sf-nombre"
+          type="text"
+          class="input"
+          autofocus
+          placeholder="Ej. Corte + diseño"
+          [value]="fNombre()"
+          (input)="alCambiarTexto('nombre', $event)"
+          [attr.aria-invalid]="errorNombre() ? 'true' : null"
+          [attr.aria-describedby]="errorNombre() ? 'sf-err-nombre' : null"
+        />
+        @if (errorNombre()) {
+          <p id="sf-err-nombre" class="mensaje-error" role="alert">
+            <app-icono nombre="alerta" [tamano]="15" class="mt-px" />
+            {{ errorNombre() }}
+          </p>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="sf-descripcion" class="campo-label">
+          Descripción corta
+          <span class="campo-opcional">Opcional · se muestra en la landing</span>
+        </label>
+        <textarea
+          id="sf-descripcion"
+          class="input"
+          rows="2"
+          placeholder="Ej. Corte a tu medida y diseño de líneas a navaja."
+          [value]="fDescripcion()"
+          (input)="alCambiarTexto('descripcion', $event)"
+          [attr.aria-invalid]="errorDescripcion() ? 'true' : null"
+          [attr.aria-describedby]="errorDescripcion() ? 'sf-err-descripcion' : null"
+        ></textarea>
+        @if (errorDescripcion()) {
+          <p id="sf-err-descripcion" class="mensaje-error" role="alert">
+            <app-icono nombre="alerta" [tamano]="15" class="mt-px" />
+            {{ errorDescripcion() }}
+          </p>
+        }
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div class="campo">
+          <label for="sf-precio" class="campo-label">
+            Precio <span class="campo-opcional">S/ · desde 0</span>
+          </label>
+          <input
+            id="sf-precio"
+            type="number"
+            inputmode="decimal"
+            min="0"
+            step="0.5"
+            class="input"
+            placeholder="25"
+            [value]="fPrecio()"
+            (input)="alCambiarTexto('precio', $event)"
+            [attr.aria-invalid]="errorPrecio() ? 'true' : null"
+            [attr.aria-describedby]="errorPrecio() ? 'sf-err-precio' : null"
+          />
+          @if (errorPrecio()) {
+            <p id="sf-err-precio" class="mensaje-error" role="alert">
+              <app-icono nombre="alerta" [tamano]="15" class="mt-px" />
+              {{ errorPrecio() }}
+            </p>
+          }
+        </div>
+        <div class="campo">
+          <label for="sf-duracion" class="campo-label">
+            Duración <span class="campo-opcional">min · 5 a 240</span>
+          </label>
+          <input
+            id="sf-duracion"
+            type="number"
+            inputmode="numeric"
+            min="5"
+            max="240"
+            step="5"
+            class="input"
+            placeholder="30"
+            [value]="fDuracion()"
+            (input)="alCambiarTexto('duracion', $event)"
+            [attr.aria-invalid]="errorDuracion() ? 'true' : null"
+            [attr.aria-describedby]="errorDuracion() ? 'sf-err-duracion' : null"
+          />
+          @if (errorDuracion()) {
+            <p id="sf-err-duracion" class="mensaje-error" role="alert">
+              <app-icono nombre="alerta" [tamano]="15" class="mt-px" />
+              {{ errorDuracion() }}
+            </p>
+          }
+        </div>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div class="campo">
+          <label for="sf-categoria" class="campo-label">
+            Categoría <span class="campo-opcional">Opcional</span>
+          </label>
+          <input
+            id="sf-categoria"
+            type="text"
+            class="input"
+            placeholder="Ej. Cortes"
+            [value]="fCategoria()"
+            (input)="alCambiarTexto('categoria', $event)"
+            [attr.aria-invalid]="errorCategoria() ? 'true' : null"
+            [attr.aria-describedby]="errorCategoria() ? 'sf-err-categoria' : null"
+          />
+          @if (errorCategoria()) {
+            <p id="sf-err-categoria" class="mensaje-error" role="alert">
+              <app-icono nombre="alerta" [tamano]="15" class="mt-px" />
+              {{ errorCategoria() }}
+            </p>
+          }
+        </div>
+        <div class="campo">
+          <label for="sf-orden" class="campo-label">
+            Orden <span class="campo-opcional">0 primero</span>
+          </label>
+          <input
+            id="sf-orden"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            max="9999"
+            step="1"
+            class="input"
+            placeholder="1"
+            [value]="fOrden()"
+            (input)="alCambiarTexto('orden', $event)"
+            [attr.aria-invalid]="errorOrden() ? 'true' : null"
+            [attr.aria-describedby]="errorOrden() ? 'sf-err-orden' : null"
+          />
+          @if (errorOrden()) {
+            <p id="sf-err-orden" class="mensaje-error" role="alert">
+              <app-icono nombre="alerta" [tamano]="15" class="mt-px" />
+              {{ errorOrden() }}
+            </p>
+          }
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="sf-imagen" class="campo-label">
+          Imagen del servicio <span class="campo-opcional">URL opcional</span>
+        </label>
+        <input
+          id="sf-imagen"
+          type="url"
+          inputmode="url"
+          class="input"
+          placeholder="https://…"
+          [value]="fImagenUrl()"
+          (input)="alCambiarTexto('imagen', $event)"
+          [attr.aria-invalid]="errorImagenUrl() ? 'true' : null"
+          [attr.aria-describedby]="errorImagenUrl() ? 'sf-err-imagen' : null"
+        />
+        @if (errorImagenUrl()) {
+          <p id="sf-err-imagen" class="mensaje-error" role="alert">
+            <app-icono nombre="alerta" [tamano]="15" class="mt-px" />
+            {{ errorImagenUrl() }}
+          </p>
+        }
+      </div>
+
+      <fieldset>
+        <legend class="campo-label">Barberos habilitados</legend>
+        <p class="ayuda mt-1">Solo ellos aparecerán como opción al reservar este servicio.</p>
+        <div class="mt-2.5 flex flex-wrap gap-2">
+          @for (b of barberos(); track b.id) {
+            <label class="check-opcion">
+              <input
+                type="checkbox"
+                [checked]="estaMarcadoBarbero(b.id)"
+                (change)="alternarBarberoForm(b.id)"
+              />
+              {{ b.nombre }}
+              @if (!b.activo) {
+                <span class="text-[0.72rem] font-medium text-oliva">(inactivo)</span>
+              }
+            </label>
+          } @empty {
+            <p class="ayuda">
+              Aún no hay barberos cargados. Puedes crearlos en la pestaña “Equipo”.
+            </p>
+          }
+        </div>
+      </fieldset>
+
+      <label class="check-opcion w-fit">
+        <input type="checkbox" [checked]="fActivo()" (change)="alCambiarActivo($event)" />
+        Activo para reservas en línea
+      </label>
+    </div>
+
+    <div class="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+      <button type="button" class="btn btn-linea min-h-11" (click)="cerrarServicio()">Cancelar</button>
+      <button
+        type="button"
+        class="btn btn-lima min-h-11"
+        (click)="guardarServicio()"
+        [disabled]="guardandoServicio()"
+      >
+        <app-icono nombre="check" [tamano]="18" />
+        {{
+          guardandoServicio()
+            ? 'Guardando…'
+            : editandoServicioId() !== null
+              ? 'Guardar cambios'
+              : 'Crear servicio'
+        }}
+      </button>
+    </div>
+  </div>
+</dialog>
+
+<!-- ===================== DIÁLOGO: CONFIRMAR ELIMINACIÓN DE SERVICIO ===================== -->
+<dialog
+  #dlgEliminarServicio
+  class="modal"
+  (click)="cerrarSiFondo($event)"
+  (close)="alCerrarEliminarServicio()"
+  aria-labelledby="titulo-eliminar-servicio"
+>
+  @if (servicioAEliminar(); as s) {
+    <div class="modal-panel anim-escala">
+      <p class="etiqueta text-ladrillo">Eliminar servicio</p>
+      <h2 id="titulo-eliminar-servicio" class="mt-1 font-display text-[2rem] leading-none uppercase">
+        ¿Eliminar {{ s.nombre }}?
+      </h2>
+      <p class="mt-3 text-sm leading-relaxed text-oliva">
+        El servicio se elimina del negocio y se quitan sus vínculos con los barberos. Esta acción
+        no se puede deshacer.
+      </p>
+      @if (errorEliminarServicio()) {
+        <p class="alerta-form mt-4" role="alert">
+          <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+          <span>{{ errorEliminarServicio() }}</span>
+        </p>
+      }
+      <div class="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+        <button
+          #btnCancelarEliminarServicio
+          type="button"
+          class="btn btn-linea min-h-11"
+          (click)="cerrarEliminarServicio()"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="btn btn-peligro min-h-11"
+          (click)="confirmarEliminarServicio()"
+          [disabled]="eliminandoServicio()"
+        >
+          <app-icono nombre="basura" [tamano]="16" />
+          {{ eliminandoServicio() ? 'Eliminando…' : 'Eliminar servicio' }}
+        </button>
+      </div>
+    </div>
+  }
+</dialog>
+
+<!-- ===================== DIÁLOGO: CREAR / EDITAR BARBERO ===================== -->
+<dialog
+  #dlgBarbero
+  class="modal"
+  (click)="cerrarSiFondo($event)"
+  (close)="alCerrarBarbero()"
+  aria-labelledby="titulo-form-barbero"
+>
+  <div class="modal-panel anim-escala">
+    <div class="flex items-start justify-between gap-4">
+      <div class="min-w-0">
+        <p class="etiqueta text-oliva">Equipo</p>
+        <h2 id="titulo-form-barbero" class="mt-1 font-display text-[2rem] leading-none uppercase">
+          {{ tituloFormBarbero() }}
+        </h2>
+      </div>
+      <button
+        type="button"
+        class="btn btn-linea btn-icono-sm min-h-11 min-w-11 shrink-0"
+        (click)="cerrarBarbero()"
+        aria-label="Cerrar"
+      >
+        <app-icono nombre="cerrar" [tamano]="18" />
+      </button>
+    </div>
+
+    <div class="mt-5 grid gap-4">
+      @if (errorBarbero()) {
+        <div class="alerta-form" role="alert">
+          <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+          <span>{{ errorBarbero() }}</span>
+        </div>
+      }
+
+      <div class="campo">
+        <label for="bf-nombre" class="campo-label">Nombre del barbero</label>
+        <input
+          id="bf-nombre"
+          type="text"
+          class="input"
+          autofocus
+          placeholder="Ej. Leo"
+          [value]="bNombre()"
+          (input)="alCambiarTextoBarbero('nombre', $event)"
+          [attr.aria-invalid]="errorNombreBarbero() ? 'true' : null"
+          [attr.aria-describedby]="errorNombreBarbero() ? 'bf-err-nombre' : null"
+        />
+        @if (errorNombreBarbero()) {
+          <p id="bf-err-nombre" class="mensaje-error" role="alert">
+            <app-icono nombre="alerta" [tamano]="15" class="mt-px" />
+            {{ errorNombreBarbero() }}
+          </p>
+        }
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_7.5rem]">
+        <div class="campo">
+          <label for="bf-foto" class="campo-label">
+            Foto <span class="campo-opcional">URL opcional</span>
+          </label>
+          <input
+            id="bf-foto"
+            type="url"
+            inputmode="url"
+            class="input"
+            placeholder="https://…"
+            [value]="bFotoUrl()"
+            (input)="alCambiarTextoBarbero('foto', $event)"
+            [attr.aria-invalid]="errorFotoBarbero() ? 'true' : null"
+            [attr.aria-describedby]="errorFotoBarbero() ? 'bf-err-foto' : null"
+          />
+          @if (errorFotoBarbero()) {
+            <p id="bf-err-foto" class="mensaje-error" role="alert">
+              <app-icono nombre="alerta" [tamano]="15" class="mt-px" />
+              {{ errorFotoBarbero() }}
+            </p>
+          }
+        </div>
+        <div class="campo">
+          <label for="bf-orden" class="campo-label">
+            Orden <span class="campo-opcional">0 primero</span>
+          </label>
+          <input
+            id="bf-orden"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            max="9999"
+            step="1"
+            class="input"
+            placeholder="1"
+            [value]="bOrden()"
+            (input)="alCambiarTextoBarbero('orden', $event)"
+            [attr.aria-invalid]="errorOrdenBarbero() ? 'true' : null"
+            [attr.aria-describedby]="errorOrdenBarbero() ? 'bf-err-orden' : null"
+          />
+          @if (errorOrdenBarbero()) {
+            <p id="bf-err-orden" class="mensaje-error" role="alert">
+              <app-icono nombre="alerta" [tamano]="15" class="mt-px" />
+              {{ errorOrdenBarbero() }}
+            </p>
+          }
+        </div>
+      </div>
+
+      <fieldset>
+        <legend class="campo-label">Servicios que realiza</legend>
+        <p class="ayuda mt-1">Solo estos servicios se podrán reservar con este barbero.</p>
+        <div class="mt-2.5 flex flex-wrap gap-2">
+          @for (s of servicios(); track s.id) {
+            <label class="check-opcion">
+              <input
+                type="checkbox"
+                [checked]="estaMarcadoServicio(s.id)"
+                (change)="alternarServicioForm(s.id)"
+              />
+              {{ s.nombre }}
+              @if (!s.activo) {
+                <span class="text-[0.72rem] font-medium text-oliva">(inactivo)</span>
+              }
+            </label>
+          } @empty {
+            <p class="ayuda">
+              Aún no hay servicios cargados. Puedes crearlos en la pestaña “Servicios”.
+            </p>
+          }
+        </div>
+      </fieldset>
+
+      <label class="check-opcion w-fit">
+        <input type="checkbox" [checked]="bActivo()" (change)="alCambiarActivoBarbero($event)" />
+        Activo para reservas en línea
+      </label>
+    </div>
+
+    <div class="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+      <button type="button" class="btn btn-linea min-h-11" (click)="cerrarBarbero()">Cancelar</button>
+      <button
+        type="button"
+        class="btn btn-lima min-h-11"
+        (click)="guardarBarbero()"
+        [disabled]="guardandoBarbero()"
+      >
+        <app-icono nombre="check" [tamano]="18" />
+        {{
+          guardandoBarbero()
+            ? 'Guardando…'
+            : editandoBarberoId() !== null
+              ? 'Guardar cambios'
+              : 'Crear barbero'
+        }}
+      </button>
+    </div>
+  </div>
+</dialog>
+
+<!-- ===================== DIÁLOGO: ACCESO AL PANEL DEL BARBERO ===================== -->
+<dialog
+  #dlgAcceso
+  class="modal"
+  (click)="cerrarSiFondo($event)"
+  (close)="alCerrarAcceso()"
+  aria-labelledby="titulo-acceso"
+>
+  @if (barberoAcceso(); as b) {
+    <div class="modal-panel anim-escala">
+      <div class="flex items-start justify-between gap-4">
+        <div class="min-w-0">
+          <p class="etiqueta text-oliva">Acceso al panel</p>
+          <h2 id="titulo-acceso" class="mt-1 font-display text-[2rem] leading-none uppercase">
+            {{ tituloAcceso() }}
+          </h2>
+          <p class="mt-1.5 text-sm text-oliva">
+            Para <strong class="font-semibold text-tinta">{{ b.nombre }}</strong>
+          </p>
+        </div>
+        <button
+          type="button"
+          class="btn btn-linea btn-icono-sm min-h-11 min-w-11 shrink-0"
+          (click)="cerrarAcceso()"
+          aria-label="Cerrar"
+        >
+          <app-icono nombre="cerrar" [tamano]="18" />
+        </button>
+      </div>
+
+      <div class="mt-4 rounded-2xl border-2 border-dashed border-tinta/25 bg-white/70 px-3.5 py-3 text-sm leading-relaxed text-oliva">
+        @if (b.acceso) {
+          <p>
+            Actualmente ingresa con
+            <strong class="font-semibold break-all text-tinta">{{ b.acceso.correo }}</strong
+            >. Al guardar se reemplaza la contraseña y se mantiene el mismo acceso.
+          </p>
+        } @else {
+          <p>
+            Todavía no tiene acceso. Crea su correo y contraseña para que pueda iniciar sesión y ver
+            solo su propia agenda.
+          </p>
+        }
+      </div>
+
+      <div class="mt-5 grid gap-4">
+        @if (errorAcceso()) {
+          <div class="alerta-form" role="alert">
+            <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+            <span>{{ errorAcceso() }}</span>
+          </div>
+        }
+
+        <div class="campo">
+          <label for="af-correo" class="campo-label">Correo de acceso</label>
+          <input
+            id="af-correo"
+            type="email"
+            class="input"
+            autofocus
+            autocomplete="username"
+            inputmode="email"
+            autocapitalize="none"
+            spellcheck="false"
+            placeholder="nombre@brooklyn.pe"
+            [value]="aCorreo()"
+            (input)="alCambiarCorreoAcceso($event)"
+            [attr.aria-invalid]="errorCorreoAcceso() ? 'true' : null"
+            [attr.aria-describedby]="errorCorreoAcceso() ? 'af-err-correo' : 'af-ayuda-correo'"
+          />
+          <p id="af-ayuda-correo" class="ayuda">Será su usuario para entrar al panel.</p>
+          @if (errorCorreoAcceso()) {
+            <p id="af-err-correo" class="mensaje-error" role="alert">
+              <app-icono nombre="alerta" [tamano]="15" class="mt-px" />
+              {{ errorCorreoAcceso() }}
+            </p>
+          }
+        </div>
+
+        <div class="campo">
+          <label for="af-contrasena" class="campo-label">
+            Contraseña
+            <span class="campo-opcional">Mínimo 10 caracteres</span>
+          </label>
+          <div class="campo-clave">
+            <input
+              id="af-contrasena"
+              class="input campo-clave-input"
+              [type]="mostrarContrasenaAcceso() ? 'text' : 'password'"
+              autocomplete="new-password"
+              placeholder="Contraseña segura"
+              [value]="aContrasena()"
+              (input)="alCambiarContrasenaAcceso($event)"
+              [attr.aria-invalid]="errorContrasenaAcceso() ? 'true' : null"
+              [attr.aria-describedby]="
+                errorContrasenaAcceso() ? 'af-err-contrasena af-ayuda-contrasena' : 'af-ayuda-contrasena'
+              "
+            />
+            <button
+              type="button"
+              class="ver-clave"
+              (click)="alternarMostrarContrasenaAcceso()"
+              [attr.aria-pressed]="mostrarContrasenaAcceso()"
+              [attr.aria-label]="mostrarContrasenaAcceso() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              aria-controls="af-contrasena"
+            >
+              {{ mostrarContrasenaAcceso() ? 'Ocultar' : 'Mostrar' }}
+            </button>
+          </div>
+          <p id="af-ayuda-contrasena" class="ayuda">
+            Se guarda cifrada y nunca se muestra después de guardarla.
+          </p>
+          @if (errorContrasenaAcceso()) {
+            <p id="af-err-contrasena" class="mensaje-error" role="alert">
+              <app-icono nombre="alerta" [tamano]="15" class="mt-px" />
+              {{ errorContrasenaAcceso() }}
+            </p>
+          }
+        </div>
+      </div>
+
+      <div class="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+        <button type="button" class="btn btn-linea min-h-11" (click)="cerrarAcceso()">Cancelar</button>
+        <button
+          type="button"
+          class="btn btn-lima min-h-11"
+          (click)="guardarAcceso()"
+          [disabled]="guardandoAcceso()"
+        >
+          <app-icono nombre="check" [tamano]="18" />
+          {{
+            guardandoAcceso()
+              ? 'Guardando…'
+              : b.acceso
+                ? 'Actualizar acceso'
+                : 'Crear acceso'
+          }}
+        </button>
+      </div>
+    </div>
+  }
+</dialog>
+
+<!-- ===================== DIÁLOGO: CONFIRMAR ELIMINACIÓN DE BARBERO ===================== -->
+<dialog
+  #dlgEliminarBarbero
+  class="modal"
+  (click)="cerrarSiFondo($event)"
+  (close)="alCerrarEliminarBarbero()"
+  aria-labelledby="titulo-eliminar-barbero"
+>
+  @if (barberoAEliminar(); as b) {
+    <div class="modal-panel anim-escala">
+      <p class="etiqueta text-ladrillo">Eliminar barbero</p>
+      <h2 id="titulo-eliminar-barbero" class="mt-1 font-display text-[2rem] leading-none uppercase">
+        ¿Eliminar a {{ b.nombre }}?
+      </h2>
+      <p class="mt-3 text-sm leading-relaxed text-oliva">
+        El barbero se elimina del equipo y se quitan sus vínculos con los servicios. Solo se puede
+        eliminar si no tiene acceso al panel; si lo tiene, el sistema te lo indicará. Esta acción
+        no se puede deshacer.
+      </p>
+      @if (errorEliminarBarbero()) {
+        <p class="alerta-form mt-4" role="alert">
+          <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+          <span>{{ errorEliminarBarbero() }}</span>
+        </p>
+      }
+      <div class="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+        <button
+          #btnCancelarEliminarBarbero
+          type="button"
+          class="btn btn-linea min-h-11"
+          (click)="cerrarEliminarBarbero()"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="btn btn-peligro min-h-11"
+          (click)="confirmarEliminarBarbero()"
+          [disabled]="eliminandoBarbero()"
+        >
+          <app-icono nombre="basura" [tamano]="16" />
+          {{ eliminandoBarbero() ? 'Eliminando…' : 'Eliminar barbero' }}
+        </button>
+      </div>
+    </div>
+  }
+</dialog>

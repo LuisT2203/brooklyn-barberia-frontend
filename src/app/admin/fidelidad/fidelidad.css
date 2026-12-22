@@ -1,0 +1,124 @@
+:host {
+  display: block;
+}
+
+.fid-sellos-input {
+  max-width: 100%;
+}
+
+.filtro-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.8rem;
+  border: 2px solid var(--color-tinta);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-tinta);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  transition:
+    transform 0.14s ease,
+    box-shadow 0.14s ease,
+    background-color 0.14s ease;
+}
+
+.filtro-tab:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 2px 2px 0 0 var(--color-tinta);
+}
+
+.filtro-tab-activo,
+.filtro-tab-activo:hover {
+  background: var(--color-lima);
+  box-shadow: 3px 3px 0 0 var(--color-tinta);
+  transform: translate(-1px, -1px);
+}
+
+.filtro-contador {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-tinta);
+  background: var(--color-tinta);
+  color: var(--color-papel);
+  font-size: 0.6rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.tarjeta-fila {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 4.5rem;
+  padding: 0.75rem 0.85rem;
+  border: 2px solid var(--color-tinta);
+  border-radius: 1.25rem;
+  background: #fff;
+  color: var(--color-tinta);
+  box-shadow: 2px 2px 0 0 rgba(11, 12, 10, 0.14);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.tarjeta-fila:hover {
+  transform: translate(-1px, -1px);
+  background: var(--color-hueso);
+  box-shadow: 4px 4px 0 0 var(--color-tinta);
+}
+
+.tarjeta-fila-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.85rem;
+  height: 2.85rem;
+  flex-shrink: 0;
+  border: 2px solid var(--color-tinta);
+  border-radius: 1rem;
+  background: var(--color-lima);
+  color: var(--color-tinta);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.dato-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.22rem 0.55rem;
+  border: 1.5px solid var(--color-tinta);
+  border-radius: 999px;
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.dato-chip-listo {
+  background: var(--color-ambar);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .filtro-tab,
+  .tarjeta-fila {
+    transition: none !important;
+  }
+}

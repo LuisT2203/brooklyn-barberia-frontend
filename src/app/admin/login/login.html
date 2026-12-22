@@ -1,0 +1,240 @@
+<div
+  class="login-page zona-oscura grano relative isolate flex min-h-dvh flex-col overflow-hidden bg-tinta text-papel"
+>
+  <!-- Textura de fondo -->
+  <div
+    class="patron-puntos-claro pointer-events-none absolute inset-0 z-0 opacity-30"
+    aria-hidden="true"
+  ></div>
+
+  <!-- ===================== CABECERA ===================== -->
+  <header
+    class="relative z-20 mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8"
+  >
+    <a
+      routerLink="/b/brooklyn"
+      class="inline-flex min-h-11 items-end gap-2 py-1 text-papel"
+      aria-label="Brooklyn Barbería 2.0, ir al sitio público"
+    >
+      <span class="font-display text-[1.7rem] leading-none tracking-[0.02em]">BROOKLYN</span>
+      <span
+        class="mb-0.5 font-mono text-[0.5rem] leading-[1.15] font-bold tracking-[0.18em] text-lima"
+        >BARBERÍA<br />2.0</span
+      >
+    </a>
+
+    <a
+      routerLink="/b/brooklyn"
+      class="hidden min-h-11 items-center gap-2 font-mono text-[0.64rem] font-bold tracking-[0.12em] text-papel uppercase transition-colors hover:text-lima sm:inline-flex"
+    >
+      <app-icono nombre="flecha-izquierda" [tamano]="16" />
+      Volver al sitio público
+    </a>
+  </header>
+
+  <!-- ===================== CONTENIDO ===================== -->
+  <main
+    id="contenido"
+    class="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-5 pt-2 pb-60 sm:px-8 sm:pb-64 lg:grid lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-14 lg:pt-0 lg:pb-56"
+  >
+    <!-- Columna de marca (desktop) -->
+    <section class="hidden lg:block" aria-labelledby="login-marca-titulo">
+      <div class="flex items-center gap-4">
+        <app-badge-marca [tamano]="78" />
+        <p class="etiqueta text-lima"><span aria-hidden="true">✦</span> Panel del equipo</p>
+      </div>
+
+      <h2 id="login-marca-titulo" class="login-titulo mt-6 font-display text-papel uppercase">
+        Tu barbería,<br /><span class="text-lima">bajo control.</span>
+      </h2>
+
+      <p class="mt-5 max-w-lg text-[1.02rem] leading-relaxed text-salvia">
+        Agenda, servicios y fidelización en un solo lugar. Dueño y barberos ingresan con su correo
+        para operar el día a día de Brooklyn Barbería 2.0.
+      </p>
+
+      <ul
+        class="mt-7 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[0.64rem] font-semibold tracking-[0.12em] text-salvia uppercase"
+        aria-label="Funciones del panel"
+      >
+        <li class="inline-flex items-center gap-2">
+          <app-icono nombre="calendario" [tamano]="15" class="text-lima" />
+          Agenda del día
+        </li>
+        <li class="text-lima" aria-hidden="true">✦</li>
+        <li class="inline-flex items-center gap-2">
+          <app-icono nombre="tijera" [tamano]="15" class="text-lima" />
+          Servicios y horarios
+        </li>
+        <li class="text-lima" aria-hidden="true">✦</li>
+        <li class="inline-flex items-center gap-2">
+          <app-icono nombre="tarjeta" [tamano]="15" class="text-lima" />
+          Fidelidad
+        </li>
+      </ul>
+
+      <p
+        class="mt-8 font-mono text-[0.6rem] font-semibold tracking-[0.14em] text-salvia/80 uppercase"
+      >
+        Jr. Castilla 893 · Magdalena del Mar · Lima
+      </p>
+    </section>
+
+    <!-- Tarjeta de acceso -->
+    <section
+      class="mx-auto w-full max-w-[27rem] lg:mx-0 lg:justify-self-end"
+      aria-labelledby="login-titulo"
+    >
+      <div
+        class="rounded-[1.75rem] border-2 border-tinta bg-hueso p-6 text-tinta shadow-[8px_8px_0_0_#c8ff3d] sm:p-8"
+      >
+        <div class="flex items-center gap-3">
+          <span
+            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-tinta bg-lima text-tinta"
+            aria-hidden="true"
+          >
+            <app-icono nombre="tijera" [tamano]="22" />
+          </span>
+          <div class="min-w-0">
+            <p class="etiqueta text-oliva">Acceso del equipo</p>
+            <p
+              class="mt-0.5 font-mono text-[0.62rem] font-bold tracking-[0.12em] text-tinta uppercase"
+            >
+              Brooklyn Barbería 2.0
+            </p>
+          </div>
+        </div>
+
+        <h1
+          id="login-titulo"
+          class="mt-5 font-display text-[2.35rem] leading-[0.9] text-tinta uppercase sm:text-[2.6rem]"
+        >
+          Iniciar sesión
+        </h1>
+        <p class="mt-2.5 text-sm leading-relaxed text-oliva">
+          Ingresa con tu correo y contraseña. Dueño y barberos entran desde aquí.
+        </p>
+
+        <form
+          class="mt-6 space-y-4"
+          [formGroup]="formulario"
+          (ngSubmit)="iniciarSesion()"
+          novalidate
+        >
+          @if (errorServidor()) {
+            <div class="login-alerta" role="alert">
+              <app-icono nombre="alerta" [tamano]="18" />
+              <span>{{ errorServidor() }}</span>
+            </div>
+          }
+
+          <div class="campo">
+            <label class="campo-label" for="login-correo">Correo electrónico</label>
+            <input
+              #campoCorreo
+              id="login-correo"
+              class="input"
+              type="email"
+              formControlName="correo"
+              autocomplete="username"
+              inputmode="email"
+              autocapitalize="none"
+              spellcheck="false"
+              placeholder="tucorreo@ejemplo.com"
+              required
+              [attr.aria-invalid]="correoInvalido() ? 'true' : null"
+              [attr.aria-describedby]="correoInvalido() ? 'login-correo-error' : null"
+            />
+            @if (correoInvalido()) {
+              <p class="mensaje-error" id="login-correo-error" role="alert">
+                <app-icono nombre="alerta" [tamano]="14" class="mt-0.5 shrink-0" />
+                <span>{{ mensajeCorreo() }}</span>
+              </p>
+            }
+          </div>
+
+          <div class="campo">
+            <label class="campo-label" for="login-contrasena">Contraseña</label>
+            <div class="login-campo-clave">
+              <input
+                #campoContrasena
+                id="login-contrasena"
+                class="input login-input-clave"
+                [type]="mostrarContrasena() ? 'text' : 'password'"
+                formControlName="contrasena"
+                autocomplete="current-password"
+                placeholder="Tu contraseña"
+                required
+                [attr.aria-invalid]="contrasenaInvalida() ? 'true' : null"
+                [attr.aria-describedby]="contrasenaInvalida() ? 'login-contrasena-error' : null"
+              />
+              <button
+                type="button"
+                class="login-ver-clave"
+                (click)="alternarContrasena()"
+                [attr.aria-pressed]="mostrarContrasena()"
+                [attr.aria-label]="
+                  mostrarContrasena() ? 'Ocultar contraseña' : 'Mostrar contraseña'
+                "
+                aria-controls="login-contrasena"
+              >
+                {{ mostrarContrasena() ? 'Ocultar' : 'Mostrar' }}
+              </button>
+            </div>
+            @if (contrasenaInvalida()) {
+              <p class="mensaje-error" id="login-contrasena-error" role="alert">
+                <app-icono nombre="alerta" [tamano]="14" class="mt-0.5 shrink-0" />
+                <span>{{ mensajeContrasena() }}</span>
+              </p>
+            }
+          </div>
+
+          <button type="submit" class="btn btn-tinta w-full" [disabled]="ingresando()">
+            @if (ingresando()) {
+              <span class="login-spinner" aria-hidden="true"></span>
+              Ingresando…
+            } @else {
+              Ingresar
+              <app-icono nombre="flecha-derecha" [tamano]="18" />
+            }
+          </button>
+        </form>
+
+        <p
+          class="mt-5 flex items-start gap-2 border-t-2 border-dashed border-linea pt-4 text-xs leading-relaxed text-oliva"
+        >
+          <app-icono nombre="info" [tamano]="15" class="mt-0.5 shrink-0" />
+          <span>
+            Acceso solo para el equipo del negocio. La sesión se mantiene abierta en este
+            dispositivo por 8 horas.
+          </span>
+        </p>
+
+        <p class="mt-4 text-center text-xs leading-relaxed text-oliva">
+          ¿Buscas reservar tu cita?
+          <a
+            routerLink="/b/brooklyn"
+            class="inline-flex min-h-8 items-center font-semibold text-tinta underline decoration-lima decoration-2 underline-offset-4 transition-colors hover:text-ladrillo"
+          >
+            Volver al sitio público
+          </a>
+        </p>
+      </div>
+
+      <p
+        class="mt-4 text-center font-mono text-[0.58rem] tracking-[0.14em] text-salvia uppercase lg:hidden"
+      >
+        Jr. Castilla 893 · Magdalena del Mar
+      </p>
+    </section>
+  </main>
+
+  <!-- ===================== ESCENA: LUNA + SKYLINE ===================== -->
+  <div
+    class="login-escena pointer-events-none absolute inset-x-0 bottom-0 z-[2]"
+    aria-hidden="true"
+  >
+    <div class="login-luna"></div>
+    <app-skyline class="relative z-[1] h-full w-full" />
+  </div>
+</div>

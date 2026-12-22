@@ -1,0 +1,109 @@
+<div class="editor-dias grid gap-3">
+  @for (d of dias(); track d.diaSemana) {
+    <section
+      class="dia-card rounded-[20px] border-2 border-tinta p-3.5 sm:p-4"
+      [class.dia-card-abierto]="d.abierto"
+      [attr.aria-labelledby]="tituloId(d.diaSemana)"
+    >
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex min-w-0 items-center gap-3">
+          <span class="dia-codigo" aria-hidden="true">{{ cortoDia(d.diaSemana) }}</span>
+          <div class="min-w-0">
+            <h3
+              [id]="tituloId(d.diaSemana)"
+              class="font-display text-[1.45rem] leading-none uppercase"
+            >
+              {{ nombreDia(d.diaSemana) }}
+            </h3>
+            <p
+              class="mt-1 font-mono text-[0.58rem] font-bold tracking-[0.1em] text-oliva uppercase"
+            >
+              {{ textoCantidad(d) }}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          role="switch"
+          class="interruptor shrink-0"
+          [attr.aria-checked]="d.abierto"
+          [attr.aria-label]="nombreDia(d.diaSemana) + ' abierto'"
+          [disabled]="deshabilitado()"
+          (click)="alternarDia(d.diaSemana)"
+        >
+          <span class="interruptor-texto">{{ d.abierto ? 'Abierto' : 'Cerrado' }}</span>
+          <span class="interruptor-pista" aria-hidden="true">
+            <span class="interruptor-bola"></span>
+          </span>
+        </button>
+      </div>
+
+      @if (d.abierto) {
+        <div class="mt-3.5 grid gap-2.5">
+          @for (t of d.tramos; track $index; let i = $index) {
+            <div class="tramo-fila flex flex-wrap items-center gap-2">
+              <label [for]="inputId(d.diaSemana, i, 'inicio')" class="sr-only"
+                >Hora de inicio del tramo {{ i + 1 }} del {{ nombreDia(d.diaSemana).toLowerCase() }}</label
+              >
+              <input
+                [id]="inputId(d.diaSemana, i, 'inicio')"
+                type="time"
+                class="input input-hora"
+                required
+                [value]="t.horaInicio"
+                [disabled]="deshabilitado()"
+                [attr.aria-invalid]="errores()[d.diaSemana] ? 'true' : null"
+                [attr.aria-describedby]="errores()[d.diaSemana] ? errorId(d.diaSemana) : null"
+                (input)="cambiarHora(d.diaSemana, i, 'horaInicio', $event)"
+              />
+              <span class="font-mono text-sm font-bold text-oliva" aria-hidden="true">–</span>
+              <label [for]="inputId(d.diaSemana, i, 'fin')" class="sr-only"
+                >Hora de fin del tramo {{ i + 1 }} del {{ nombreDia(d.diaSemana).toLowerCase() }}</label
+              >
+              <input
+                [id]="inputId(d.diaSemana, i, 'fin')"
+                type="time"
+                class="input input-hora"
+                required
+                [value]="t.horaFin"
+                [disabled]="deshabilitado()"
+                [attr.aria-invalid]="errores()[d.diaSemana] ? 'true' : null"
+                [attr.aria-describedby]="errores()[d.diaSemana] ? errorId(d.diaSemana) : null"
+                (input)="cambiarHora(d.diaSemana, i, 'horaFin', $event)"
+              />
+              <button
+                type="button"
+                class="btn btn-linea btn-icono-sm tramo-quitar ml-auto min-h-11 min-w-11 text-oliva"
+                [attr.aria-label]="
+                  'Quitar tramo ' + (i + 1) + ' del ' + nombreDia(d.diaSemana).toLowerCase()
+                "
+                [disabled]="deshabilitado()"
+                (click)="quitarTramo(d.diaSemana, i)"
+              >
+                <app-icono nombre="basura" [tamano]="16" />
+              </button>
+            </div>
+          }
+
+          <button
+            type="button"
+            class="btn btn-linea btn-sm min-h-11 w-fit"
+            [disabled]="deshabilitado()"
+            (click)="agregarTramo(d.diaSemana)"
+          >
+            <app-icono nombre="mas" [tamano]="15" />
+            Agregar tramo<span class="sr-only"> al {{ nombreDia(d.diaSemana).toLowerCase() }}</span>
+          </button>
+        </div>
+      }
+
+      @if (errores()[d.diaSemana]) {
+        <p [id]="errorId(d.diaSemana)" class="mensaje-error mt-2.5" role="alert" tabindex="-1">
+          <app-icono nombre="alerta" [tamano]="15" class="mt-px shrink-0" />
+          <span>{{ errores()[d.diaSemana] }}</span>
+        </p>
+      }
+    </section>
+  }
+</div>

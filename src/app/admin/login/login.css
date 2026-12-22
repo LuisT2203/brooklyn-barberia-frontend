@@ -1,0 +1,146 @@
+:host {
+  display: block;
+}
+
+.login-page {
+  min-height: 100dvh;
+}
+
+.login-titulo {
+  font-size: clamp(2.8rem, 6.2vw, 4.7rem);
+  line-height: 0.88;
+  letter-spacing: 0.005em;
+}
+
+.login-escena {
+  height: 11.5rem;
+}
+
+@media (min-width: 640px) {
+  .login-escena {
+    height: 13.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .login-escena {
+    height: 15rem;
+  }
+}
+
+.login-luna {
+  position: absolute;
+  right: 9%;
+  bottom: 56%;
+  z-index: 0;
+  width: clamp(3.6rem, 9vw, 6.5rem);
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: radial-gradient(circle at 36% 32%, #ffe680 0%, #ffd62e 55%, #eebd18 100%);
+  box-shadow:
+    0 0 60px rgba(255, 214, 46, 0.32),
+    inset -0.45rem -0.5rem 0 rgba(11, 12, 10, 0.08);
+  animation: flotar-luna 7s ease-in-out infinite;
+}
+
+.login-luna::before,
+.login-luna::after {
+  content: '';
+  position: absolute;
+  border-radius: 999px;
+  background: rgba(201, 154, 12, 0.45);
+}
+
+.login-luna::before {
+  top: 22%;
+  left: 24%;
+  width: 22%;
+  height: 22%;
+}
+
+.login-luna::after {
+  top: 58%;
+  left: 58%;
+  width: 13%;
+  height: 13%;
+}
+
+@media (min-width: 1024px) {
+  .login-luna {
+    right: auto;
+    left: 11%;
+    bottom: 58%;
+    width: clamp(5rem, 7vw, 6.75rem);
+  }
+}
+
+.login-alerta {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.8rem 0.95rem;
+  border: 2px solid var(--color-ladrillo);
+  border-radius: 1rem;
+  background: #fff2ec;
+  color: #7a1f0a;
+  font-size: 0.88rem;
+  font-weight: 620;
+  line-height: 1.4;
+}
+
+.login-campo-clave {
+  position: relative;
+}
+
+.login-input-clave {
+  padding-right: 6.4rem;
+}
+
+.login-ver-clave {
+  position: absolute;
+  top: 50%;
+  right: 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.4rem;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-tinta);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transform: translateY(-50%);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.login-ver-clave:hover {
+  background: var(--color-lima);
+}
+
+.login-ver-clave:focus-visible {
+  outline: 3px solid var(--color-tinta);
+  outline-offset: 2px;
+}
+
+.login-spinner {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid rgba(243, 239, 227, 0.35);
+  border-top-color: var(--color-lima);
+  border-radius: 999px;
+  animation: login-girar 0.7s linear infinite;
+}
+
+@keyframes login-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}

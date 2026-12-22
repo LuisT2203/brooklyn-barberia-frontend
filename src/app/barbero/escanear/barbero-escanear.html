@@ -1,0 +1,346 @@
+<div class="barbero-escaner zona-oscura relative isolate min-h-dvh overflow-x-clip bg-tinta text-papel">
+  <div class="patron-puntos-claro pointer-events-none absolute inset-0 z-0 opacity-25" aria-hidden="true"></div>
+
+  <div class="relative z-10 mx-auto flex min-h-dvh w-full max-w-[31rem] flex-col md:max-w-[66rem]">
+    <!-- ===================== CABECERA ===================== -->
+    <header class="sticky top-0 z-30 border-b-2 border-lima bg-tinta/95 backdrop-blur-md">
+      <div class="flex items-center justify-between gap-2 px-4 py-3 md:px-8 md:py-3.5">
+        <a routerLink="/barbero/agenda" class="flex min-w-0 items-center gap-2.5 text-papel" aria-label="Volver a mi agenda">
+          <app-badge-marca [tamano]="38" />
+          <span class="min-w-0">
+            <span class="block font-display text-[1.35rem] leading-none tracking-[0.02em]">BROOKLYN</span>
+            <span class="mt-0.5 block font-mono text-[0.5rem] leading-none font-bold tracking-[0.16em] text-lima uppercase">
+              Barbería 2.0 · Escanear
+            </span>
+          </span>
+        </a>
+        <div class="flex shrink-0 items-center gap-1.5">
+          <a routerLink="/barbero/agenda" class="btn btn-lima btn-sm min-h-11">
+            <app-icono nombre="calendario" [tamano]="15" />
+            Agenda
+          </a>
+          <button
+            type="button"
+            class="btn btn-linea btn-icono-sm btn-sobre-oscuro min-h-11 min-w-11"
+            (click)="cerrarSesion()"
+            [disabled]="cerrando()"
+            aria-label="Cerrar sesión"
+          >
+            <app-icono nombre="salir" [tamano]="17" />
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="contenido" class="flex flex-1 flex-col px-4 pt-5 pb-12 sm:px-6 md:px-8 md:pt-8">
+      <header class="max-w-2xl">
+        <p class="etiqueta flex flex-wrap items-center gap-x-2 text-lima">
+          <app-icono nombre="qr" [tamano]="14" />
+          Hola, {{ nombreBarbero() }} · Registrar visita
+        </p>
+        <h1 class="mt-2 font-display text-[clamp(2.6rem,10vw,3.6rem)] leading-[0.88] uppercase">
+          Escanear <span class="text-lima">tarjeta</span>
+        </h1>
+        <p class="mt-2.5 text-sm leading-relaxed text-salvia">
+          Lee el QR de la tarjeta del cliente o escribe su código corto. Revisa su saldo y registra
+          la visita para sumar +1 sello a su tarjeta. Solo ves lo necesario para sellar.
+        </p>
+      </header>
+
+      <div class="mt-6 grid gap-5 md:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] md:items-start">
+        <!-- ===================== ESCÁNER + CÓDIGO CORTO ===================== -->
+        <section
+          class="min-w-0 overflow-hidden rounded-[26px] border-2 border-tinta bg-hueso p-4 text-tinta shadow-[5px_5px_0_0_#c8ff3d] sm:p-5"
+          aria-labelledby="escaner-titulo"
+        >
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="etiqueta text-oliva">Paso 1</p>
+              <h2 id="escaner-titulo" class="mt-0.5 font-display text-[1.9rem] leading-none uppercase">
+                QR o código corto
+              </h2>
+            </div>
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-tinta bg-lima" aria-hidden="true">
+              <app-icono nombre="qr" [tamano]="22" />
+            </span>
+          </div>
+
+          <!-- Cámara -->
+          <div class="mt-4 overflow-hidden rounded-[20px] border-2 border-tinta bg-tinta" [class.escaner-marco-activo]="mostrarCamara()">
+            <video
+              #videoCamara
+              class="escaner-video"
+              [class.escaner-video-activo]="mostrarCamara()"
+              muted
+              playsinline
+              aria-label="Vista de la cámara para escanear el QR de la tarjeta"
+            ></video>
+            @if (!mostrarCamara()) {
+              <div class="flex flex-col items-center gap-2 px-4 py-7 text-center text-papel">
+                <span class="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-carbon text-lima" aria-hidden="true">
+                  <app-icono nombre="qr" [tamano]="26" />
+                </span>
+                <p class="font-mono text-[0.62rem] font-bold tracking-[0.12em] text-salvia uppercase">
+                  Cámara apagada
+                </p>
+                <p class="max-w-xs text-[0.82rem] leading-snug text-salvia">
+                  Actívala para leer el QR de la tarjeta. Si falla o no hay permiso, usa el código corto.
+                </p>
+              </div>
+            }
+          </div>
+
+          <div class="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+            @if (!camaraActiva()) {
+              <button
+                type="button"
+                class="btn btn-tinta btn-sm min-h-11 w-full sm:w-auto"
+                [disabled]="iniciandoCamara()"
+                (click)="activarCamara()"
+              >
+                <app-icono nombre="play" [tamano]="15" />
+                {{ iniciandoCamara() ? 'Iniciando cámara…' : 'Activar cámara' }}
+              </button>
+            } @else {
+              <button type="button" class="btn btn-linea btn-sm min-h-11 w-full sm:w-auto" (click)="detenerCamara()">
+                <app-icono nombre="cerrar" [tamano]="15" />
+                Detener cámara
+              </button>
+              <span class="font-mono text-[0.62rem] font-bold tracking-[0.08em] text-oliva uppercase" role="status">
+                <span class="punto-vivo mr-1 text-tinta" aria-hidden="true"></span>
+                Apunta al QR de la tarjeta
+              </span>
+            }
+          </div>
+
+          @if (errorCamara(); as mensaje) {
+            <div class="alerta-caja alerta-caja-error mt-3" role="alert">
+              <app-icono nombre="alerta" [tamano]="18" class="mt-0.5 shrink-0" />
+              <span class="min-w-0">{{ mensaje }}</span>
+            </div>
+          }
+
+          <p class="mt-2 text-[0.78rem] leading-snug text-oliva">
+            La cámara funciona en <strong class="font-semibold text-tinta">localhost</strong> o con
+            <strong class="font-semibold text-tinta">HTTPS</strong>. El código corto siempre está disponible.
+          </p>
+
+          <div class="my-4 flex items-center gap-3" aria-hidden="true">
+            <span class="h-px flex-1 bg-tinta/20"></span>
+            <span class="font-mono text-[0.6rem] font-bold tracking-[0.14em] text-oliva uppercase">o código corto</span>
+            <span class="h-px flex-1 bg-tinta/20"></span>
+          </div>
+
+          <form class="grid gap-2.5" (submit)="buscarPorCodigo(); $event.preventDefault()" novalidate>
+            <div class="campo">
+              <label for="barbero-codigo" class="campo-label">
+                Código corto de la tarjeta
+                <span class="campo-opcional">6 caracteres</span>
+              </label>
+              <div class="flex flex-col gap-2 sm:flex-row">
+                <input
+                  #inputCodigo
+                  id="barbero-codigo"
+                  name="codigo"
+                  type="text"
+                  class="input escaner-codigo-input min-h-12 sm:flex-1"
+                  placeholder="7K3P9Q"
+                  maxlength="6"
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                  [value]="codigo()"
+                  (input)="alCambiarCodigo($event)"
+                  [attr.aria-invalid]="errorCodigo() ? 'true' : null"
+                  aria-describedby="barbero-codigo-ayuda"
+                  [disabled]="buscando()"
+                />
+                <button type="submit" class="btn btn-tinta min-h-12 w-full sm:w-auto" [disabled]="buscando()">
+                  <app-icono nombre="buscar" [tamano]="18" />
+                  {{ buscando() ? 'Buscando…' : 'Buscar tarjeta' }}
+                </button>
+              </div>
+              <p id="barbero-codigo-ayuda" class="ayuda">
+                Aparece debajo del QR en la tarjeta del cliente. No importan mayúsculas ni minúsculas.
+              </p>
+            </div>
+            @if (errorCodigo(); as mensaje) {
+              <p class="mensaje-error" role="alert">
+                <app-icono nombre="alerta" [tamano]="15" />
+                {{ mensaje }}
+              </p>
+            }
+          </form>
+
+          @if (errorBusqueda(); as mensaje) {
+            <div class="alerta-caja alerta-caja-error mt-3" role="alert">
+              <app-icono nombre="alerta" [tamano]="18" class="mt-0.5 shrink-0" />
+              <span class="min-w-0">{{ mensaje }}</span>
+            </div>
+          }
+        </section>
+
+        <!-- ===================== RESULTADO ===================== -->
+        <div class="min-w-0" aria-live="polite">
+          @if (buscando()) {
+            <div
+              class="flex items-center gap-3 rounded-[24px] border-2 border-dashed border-lima/35 bg-carbon px-4 py-5 text-sm text-salvia"
+              role="status"
+            >
+              <span class="cargando-spinner cargando-spinner-oscuro" aria-hidden="true"></span>
+              Buscando tarjeta…
+            </div>
+          } @else if (tarjeta(); as t) {
+            <!-- ===================== FICHA ACOTADA ===================== -->
+            <section
+              class="rounded-[26px] border-2 border-tinta bg-hueso p-4 text-tinta shadow-[5px_5px_0_0_#c8ff3d] sm:p-5"
+              aria-labelledby="ficha-barbero-titulo"
+            >
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="etiqueta text-oliva">Paso 2 · Tarjeta encontrada</p>
+                  <h2 id="ficha-barbero-titulo" class="mt-0.5 font-display text-[2rem] leading-[0.95] uppercase break-words">
+                    {{ t.nombre }}
+                  </h2>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  @if (t.premioListo) {
+                    <span class="estado-chip estado-chip-pendiente">
+                      <app-icono nombre="destello" [tamano]="11" />
+                      Premio listo
+                    </span>
+                  }
+                  <span class="estado-chip" [class.estado-chip-confirmada]="t.programaActivo" [class.estado-chip-cerrada]="!t.programaActivo">
+                    {{ t.programaActivo ? 'Programa activo' : 'Programa en pausa' }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="mt-4 flex items-end justify-between gap-3 rounded-2xl border-2 border-tinta bg-white px-4 py-3">
+                <div>
+                  <p class="font-display text-[2.7rem] leading-[0.85] tabular-nums">
+                    {{ t.sellosActuales
+                    }}<span class="font-mono text-[0.95rem] font-bold text-oliva"> / {{ t.sellosRequeridos }}</span>
+                  </p>
+                  <p class="mt-1 font-mono text-[0.6rem] font-bold tracking-[0.08em] text-oliva uppercase">Sellos actuales</p>
+                </div>
+                <p class="max-w-[55%] text-right text-[0.86rem] leading-snug text-oliva">
+                  Premio: <strong class="font-semibold text-tinta">{{ t.premio }}</strong>
+                </p>
+              </div>
+
+              @if (!t.programaActivo) {
+                <p class="alerta-caja alerta-caja-aviso mt-3" role="note">
+                  <app-icono nombre="reloj" [tamano]="18" class="mt-0.5 shrink-0" />
+                  <span>El programa está en pausa: no se pueden registrar visitas nuevas por ahora.</span>
+                </p>
+              }
+
+              @if (mensajeVisita(); as mensaje) {
+                <p class="mt-3 flex items-start gap-2 rounded-2xl border-2 border-tinta bg-lima px-3.5 py-3 text-sm leading-snug font-semibold text-tinta" role="status">
+                  <app-icono nombre="check" [tamano]="18" class="mt-0.5 shrink-0" />
+                  <span>{{ mensaje }}</span>
+                </p>
+              }
+
+              <div class="campo mt-4">
+                <label for="barbero-servicio" class="campo-label">
+                  Servicio
+                  <span class="campo-opcional">Opcional</span>
+                </label>
+                <select
+                  id="barbero-servicio"
+                  class="input min-h-11!"
+                  [value]="visitaServicioId() ?? ''"
+                  (change)="alCambiarServicio($event)"
+                  [disabled]="registrandoVisita()"
+                >
+                  <option value="">Sin especificar</option>
+                  @for (s of servicios(); track s.id) {
+                    <option [value]="s.id">{{ s.nombre }}</option>
+                  }
+                </select>
+                <p class="ayuda">El barbero que registra la visita es {{ nombreBarbero() }} (tu sesión).</p>
+              </div>
+
+              @if (errorVisita(); as mensaje) {
+                <div class="alerta-caja alerta-caja-error mt-3" role="alert">
+                  <app-icono nombre="alerta" [tamano]="18" class="mt-0.5 shrink-0" />
+                  <span class="min-w-0">{{ mensaje }}</span>
+                </div>
+              }
+
+              <div class="mt-4 flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  class="btn btn-tinta btn-lg min-h-12 w-full"
+                  [disabled]="registrandoVisita() || !t.programaActivo"
+                  (click)="registrarVisita()"
+                >
+                  <app-icono nombre="mas" [tamano]="19" />
+                  {{ registrandoVisita() ? 'Registrando visita…' : 'Registrar visita (+1 sello)' }}
+                </button>
+                <button type="button" class="btn btn-linea btn-sm min-h-11 w-full" (click)="limpiar()">
+                  <app-icono nombre="reiniciar" [tamano]="15" />
+                  Escanear otra tarjeta
+                </button>
+              </div>
+            </section>
+          } @else if (noEncontrada()) {
+            <!-- ===================== NO ENCONTRADA ===================== -->
+            <section
+              class="rounded-[26px] border-2 border-tinta bg-hueso p-4 text-tinta shadow-[5px_5px_0_0_#c8ff3d] sm:p-5"
+              aria-labelledby="no-encontrada-titulo"
+            >
+              <div class="alerta-caja alerta-caja-aviso" role="status">
+                <app-icono nombre="alerta" [tamano]="19" class="mt-0.5 shrink-0" />
+                <span><strong class="font-bold">Tarjeta no encontrada.</strong> Revisa el código o el enlace e inténtalo de nuevo.</span>
+              </div>
+              <h2 id="no-encontrada-titulo" class="mt-4 font-display text-[1.8rem] leading-none uppercase">
+                ¿El cliente aún no tiene tarjeta?
+              </h2>
+              <p class="mt-2 text-sm leading-relaxed text-oliva">
+                Desde tu acceso no se crean clientes ni tarjetas. Pídele al dueño que cree al cliente
+                en el panel o que te comparta su enlace personal.
+              </p>
+              <div class="mt-3 rounded-2xl border-2 border-tinta bg-ambar px-3.5 py-3 text-[0.86rem] leading-snug font-medium text-tinta">
+                <strong class="font-bold">También puede hacerlo el cliente:</strong> que escanee el QR
+                del local y elija <strong class="font-bold">“Quiero mi tarjeta”</strong>. En segundos
+                tendrá su tarjeta con 0 sellos y podrás registrar su visita.
+              </div>
+              <div class="mt-4 flex flex-col gap-2.5 sm:flex-row">
+                <button type="button" class="btn btn-tinta min-h-12 w-full sm:flex-1" (click)="limpiar()">
+                  <app-icono nombre="reiniciar" [tamano]="17" />
+                  Intentar con otro código
+                </button>
+                <a routerLink="/barbero/agenda" class="btn btn-linea min-h-12 w-full sm:w-auto">
+                  <app-icono nombre="calendario" [tamano]="17" />
+                  Mi agenda
+                </a>
+              </div>
+            </section>
+          } @else {
+            <!-- ===================== ESTADO INICIAL ===================== -->
+            <section class="rounded-[26px] border-2 border-dashed border-lima/35 bg-carbon p-5 text-center sm:p-6">
+              <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-tinta bg-lima text-tinta" aria-hidden="true">
+                <app-icono nombre="tarjeta" [tamano]="26" />
+              </span>
+              <h2 class="mt-3 font-display text-[1.8rem] leading-none text-papel uppercase">Listo para escanear</h2>
+              <p class="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-salvia">
+                Pide al cliente que abra su tarjeta y toque <strong class="font-semibold text-papel">Mostrar en mostrador</strong>.
+                Escanea su QR o escribe el código corto para sumar su visita.
+              </p>
+            </section>
+          }
+        </div>
+      </div>
+
+      <footer class="mt-auto pt-9 text-center md:pt-12">
+        <p class="mx-auto max-w-md font-mono text-[0.56rem] leading-relaxed font-bold tracking-[0.12em] text-salvia/80 uppercase">
+          Acceso de barbero · Solo escaneo y registro de visitas · Sin teléfonos ni datos internos
+        </p>
+      </footer>
+    </main>
+  </div>
+  <app-aviso-reservas rol="barbero" />
+</div>

@@ -1,0 +1,423 @@
+<div class="px-4 pt-5 pb-16 sm:px-7 sm:pt-6 xl:px-9 xl:pt-8">
+  <!-- ===================== CABECERA ===================== -->
+  <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div class="min-w-0">
+      <p class="etiqueta text-oliva">Panel · Pantalla TV</p>
+      <h1 class="mt-1.5 font-display text-[clamp(2.4rem,5.2vw,3.6rem)] leading-[0.9] uppercase">
+        Pantalla TV
+      </h1>
+      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-oliva">
+        Configura la TV del local: mostrá la agenda de hoy por barbero, activá o pausá la pantalla,
+        sumá un video o playlist de YouTube y generá el enlace privado que se abre en la TV.
+      </p>
+    </div>
+    <span
+      class="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full border-2 border-tinta px-3 py-1.5 font-mono text-[0.62rem] font-bold tracking-[0.1em] uppercase"
+      [class.bg-lima]="activa()"
+      [class.bg-papel]="!activa()"
+    >
+      <span class="punto-vivo" aria-hidden="true"></span>
+      {{ activa() ? 'Pantalla activa' : 'Pantalla inactiva' }}
+    </span>
+  </header>
+
+  @if (cargando() && !original()) {
+    <div
+      class="mt-6 flex items-center gap-3 rounded-[24px] border-2 border-dashed border-tinta/25 bg-hueso p-6 text-sm text-oliva"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="cargando-spinner" aria-hidden="true"></span>
+      Cargando configuración de la pantalla…
+    </div>
+  } @else if (errorCarga(); as mensaje) {
+    <div class="alerta-caja alerta-caja-error mt-6" role="alert">
+      <app-icono nombre="alerta" [tamano]="20" class="mt-0.5 shrink-0" />
+      <div class="min-w-0">
+        <p class="font-semibold">No se pudo cargar la configuración de la pantalla TV.</p>
+        <p class="mt-0.5">{{ mensaje }}</p>
+        <button type="button" class="btn btn-linea btn-sm mt-2.5 min-h-11" (click)="cargar()">
+          <app-icono nombre="reiniciar" [tamano]="15" />
+          Reintentar
+        </button>
+      </div>
+    </div>
+  } @else {
+    <div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.06fr)_minmax(0,0.94fr)] xl:items-start">
+      <!-- ===================== CONFIGURACIÓN ===================== -->
+      <form
+        class="min-w-0 rounded-[26px] border-2 border-tinta bg-hueso p-4 shadow-[4px_4px_0_0_#0b0c0a] sm:p-5"
+        (submit)="guardar(); $event.preventDefault()"
+        novalidate
+        aria-labelledby="pant-config-titulo"
+      >
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="etiqueta text-oliva">Contenido de la TV</p>
+            <h2 id="pant-config-titulo" class="mt-0.5 font-display text-[2rem] leading-none uppercase">
+              Configuración
+            </h2>
+          </div>
+          <span
+            class="hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-tinta bg-lima sm:flex"
+            aria-hidden="true"
+          >
+            <app-icono nombre="tv" [tamano]="22" />
+          </span>
+        </div>
+
+        <div class="mt-4 grid gap-3.5">
+          <div class="campo">
+            <label for="pant-nombre" class="campo-label">
+              Nombre de la pantalla
+              <span class="campo-opcional">Opcional · 1–80 caracteres</span>
+            </label>
+            <input
+              id="pant-nombre"
+              name="nombre"
+              type="text"
+              class="input"
+              maxlength="80"
+              autocomplete="off"
+              placeholder="TV local"
+              [value]="nombre()"
+              (input)="alCambiarNombre($event)"
+              [disabled]="guardando()"
+              aria-describedby="pant-nombre-ayuda"
+            />
+            <p id="pant-nombre-ayuda" class="ayuda">
+              Nombre interno para reconocer la pantalla en el panel (por defecto “TV local”).
+            </p>
+          </div>
+
+          <div class="campo">
+            <label for="pant-youtube" class="campo-label">
+              URL de YouTube (video o playlist)
+              <span class="campo-opcional">Máx. 500</span>
+            </label>
+            <input
+              id="pant-youtube"
+              name="youtubeUrl"
+              type="text"
+              inputmode="url"
+              class="input"
+              maxlength="500"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="https://www.youtube.com/watch?v=..."
+              [value]="youtubeUrl()"
+              (input)="alCambiarYoutube($event)"
+              [disabled]="guardando()"
+              [attr.aria-invalid]="urlInvalida() ? 'true' : null"
+              aria-describedby="pant-youtube-ayuda"
+            />
+            <p id="pant-youtube-ayuda" class="ayuda">
+              Pegá el link de un video (<code>youtube.com/watch?v=…</code>, <code>youtu.be/…</code>,
+              <code>shorts/…</code>, <code>embed/…</code>) o de una playlist
+              (<code>playlist?list=…</code>), también de <code>music.youtube.com</code>. Dejalo
+              vacío para quitar el video y dejar la agenda a todo el ancho.
+            </p>
+            @if (youtube(); as yt) {
+              <p class="mt-0.5 font-mono text-[0.66rem] leading-snug font-semibold break-all text-oliva">
+                Guardado: {{ youtubeUrl() || '—' }} · {{ yt.tipo }} ({{ yt.id }})
+              </p>
+            }
+          </div>
+
+          <div
+            class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-tinta/15 bg-white px-3.5 py-2.5"
+          >
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-tinta">Pantalla activa</p>
+              <p class="mt-0.5 text-[0.8rem] leading-snug text-oliva">
+                @if (activa()) {
+                  La TV muestra la agenda de hoy. Si la desactivás, pasa a “Pantalla no vinculada” en
+                  el próximo sondeo.
+                } @else {
+                  La TV muestra “Pantalla no vinculada” y no expone la agenda. El enlace no se borra.
+                }
+              </p>
+            </div>
+            <button
+              type="button"
+              class="interruptor shrink-0"
+              role="switch"
+              [attr.aria-checked]="activa()"
+              aria-label="Pantalla TV activa"
+              [disabled]="guardando()"
+              (click)="alternarActiva()"
+            >
+              <span class="interruptor-pista" aria-hidden="true">
+                <span class="interruptor-bola"></span>
+              </span>
+              {{ activa() ? 'Activa' : 'Inactiva' }}
+            </button>
+          </div>
+        </div>
+
+        <p class="mt-3 flex items-start gap-2 rounded-xl border border-tinta/15 bg-papel px-3 py-2 text-[0.8rem] leading-snug text-oliva">
+          <app-icono nombre="info" [tamano]="15" class="mt-0.5 shrink-0" />
+          <span>
+            La TV refresca sola cada 10 segundos. Los cambios guardados (video, activa) se ven en el
+            próximo sondeo sin recargar la pantalla.
+          </span>
+        </p>
+
+        @if (errorGuardar(); as mensaje) {
+          <div class="alerta-caja alerta-caja-error mt-3.5" role="alert" aria-live="assertive">
+            <app-icono nombre="alerta" [tamano]="18" class="mt-0.5 shrink-0" />
+            <span class="min-w-0">{{ mensaje }}</span>
+          </div>
+        }
+        @if (mensajeGuardar(); as mensaje) {
+          <p class="mt-3.5 inline-flex items-center gap-1.5 text-sm font-semibold text-tinta" role="status">
+            <app-icono nombre="check" [tamano]="16" />
+            {{ mensaje }}
+          </p>
+        }
+
+        <div class="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <button
+            type="submit"
+            class="btn btn-lima min-h-12 w-full sm:w-auto"
+            [disabled]="guardando() || !hayCambios()"
+          >
+            <app-icono nombre="check" [tamano]="17" />
+            {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
+          </button>
+          @if (!hayCambios() && original()) {
+            <span class="font-mono text-[0.62rem] font-bold tracking-[0.08em] text-oliva uppercase">
+              Sin cambios pendientes
+            </span>
+          }
+        </div>
+      </form>
+
+      <!-- ===================== ENLACE + VISTA PREVIA ===================== -->
+      <div class="grid min-w-0 gap-5">
+        <section
+          class="min-w-0 rounded-[26px] border-2 border-tinta bg-hueso p-4 shadow-[4px_4px_0_0_#0b0c0a] sm:p-5"
+          aria-labelledby="pant-enlace-titulo"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="etiqueta text-oliva">Acceso privado</p>
+              <h2 id="pant-enlace-titulo" class="mt-0.5 font-display text-[2rem] leading-none uppercase">
+                Enlace de la TV
+              </h2>
+            </div>
+            <span
+              class="hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-tinta bg-lima sm:flex"
+              aria-hidden="true"
+            >
+              <app-icono nombre="enlace" [tamano]="21" />
+            </span>
+          </div>
+          <p class="mt-1.5 text-[0.84rem] leading-relaxed text-oliva">
+            La TV abre este enlace a pantalla completa y sin sesión. Solo se muestra una vez por
+            seguridad; si se pierde, hay que rotarlo (el anterior deja de funcionar).
+          </p>
+
+          @if (enlaceReciente(); as _) {
+            <div class="mt-4 rounded-2xl border-2 border-tinta bg-lima p-3.5" aria-live="polite">
+              <p class="font-mono text-[0.6rem] font-bold tracking-[0.1em] text-tinta uppercase">
+                Enlace recién generado · copialo ahora
+              </p>
+              <p
+                class="mt-2 rounded-xl border-2 border-tinta bg-white px-3 py-2.5 font-mono text-[0.78rem] leading-snug font-semibold break-all text-tinta"
+              >
+                {{ urlCompleta() }}
+              </p>
+              <div class="mt-3 flex flex-col gap-2.5 sm:flex-row">
+                <button
+                  type="button"
+                  class="btn btn-tinta btn-sm min-h-11 w-full sm:flex-1"
+                  (click)="copiarEnlace()"
+                >
+                  <app-icono [nombre]="copiado() === 'ok' ? 'check' : 'enlace'" [tamano]="16" />
+                  {{ copiado() === 'ok' ? 'Enlace copiado' : 'Copiar enlace' }}
+                </button>
+                <a
+                  [href]="urlCompleta()"
+                  target="_blank"
+                  rel="noopener"
+                  class="btn btn-linea btn-sm min-h-11 w-full sm:flex-1"
+                >
+                  <app-icono nombre="tv" [tamano]="16" />
+                  Abrir TV
+                  <app-icono nombre="diagonal" [tamano]="12" />
+                </a>
+              </div>
+              @if (copiado() === 'ok') {
+                <p class="mt-2 text-[0.8rem] font-semibold text-tinta" role="status">
+                  Enlace copiado al portapapeles.
+                </p>
+              } @else if (copiado() === 'error') {
+                <p class="mensaje-error mt-2" role="alert">
+                  <app-icono nombre="alerta" [tamano]="15" class="mt-0.5 shrink-0" />
+                  No se pudo copiar. Selecciona el enlace de arriba y cópialo manualmente.
+                </p>
+              }
+              <p class="mt-2.5 flex items-start gap-1.5 text-[0.78rem] leading-snug font-semibold text-tinta">
+                <app-icono nombre="info" [tamano]="14" class="mt-0.5 shrink-0" />
+                <span>
+                  Se muestra una sola vez por seguridad. Si cerrás esta página sin copiarlo, rotalo
+                  para generar otro; el anterior quedará invalidado.
+                </span>
+              </p>
+            </div>
+          } @else {
+            <div
+              class="mt-4 flex items-start gap-2.5 rounded-2xl border-2 border-dashed border-tinta/25 bg-papel px-3.5 py-3 text-[0.84rem] leading-snug text-oliva"
+              role="status"
+            >
+              <app-icono
+                [nombre]="tieneEnlace() ? 'check' : 'info'"
+                [tamano]="17"
+                class="mt-0.5 shrink-0 text-tinta"
+              />
+              <span>
+                @if (tieneEnlace()) {
+                  <strong class="font-bold text-tinta">Enlace activo</strong> (no se muestra por
+                  seguridad). Si perdiste el enlace, rotalo para generar uno nuevo; el anterior
+                  dejará de funcionar.
+                } @else {
+                  <strong class="font-bold text-tinta">Todavía no hay enlace generado.</strong>
+                  Generá uno para abrir la pantalla TV en el televisor del local.
+                }
+              </span>
+            </div>
+          }
+
+          @if (mensajeEnlace(); as mensaje) {
+            <p class="mt-3 flex items-start gap-1.5 text-[0.82rem] leading-snug font-semibold text-tinta" role="status">
+              <app-icono nombre="info" [tamano]="15" class="mt-0.5 shrink-0" />
+              <span>{{ mensaje }}</span>
+            </p>
+          }
+          @if (errorEnlace(); as mensaje) {
+            <div class="alerta-caja alerta-caja-error mt-3" role="alert">
+              <app-icono nombre="alerta" [tamano]="18" class="mt-0.5 shrink-0" />
+              <span class="min-w-0">{{ mensaje }}</span>
+            </div>
+          }
+
+          <div class="mt-4">
+            @if (tieneEnlace()) {
+              <button
+                type="button"
+                class="btn btn-tinta min-h-12 w-full sm:w-auto"
+                [disabled]="generandoEnlace()"
+                (click)="pedirRotar()"
+              >
+                <app-icono nombre="reiniciar" [tamano]="17" />
+                {{ generandoEnlace() ? 'Generando enlace…' : 'Rotar enlace' }}
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="btn btn-tinta min-h-12 w-full sm:w-auto"
+                [disabled]="generandoEnlace()"
+                (click)="generarEnlace()"
+              >
+                <app-icono nombre="enlace" [tamano]="17" />
+                {{ generandoEnlace() ? 'Generando enlace…' : 'Generar enlace de TV' }}
+              </button>
+            }
+          </div>
+        </section>
+
+        <section
+          class="min-w-0 rounded-[26px] border-2 border-tinta bg-hueso p-4 shadow-[4px_4px_0_0_#0b0c0a] sm:p-5"
+          aria-labelledby="pant-preview-titulo"
+        >
+          <p class="etiqueta text-oliva">Contenido guardado</p>
+          <h2 id="pant-preview-titulo" class="mt-0.5 font-display text-[2rem] leading-none uppercase">
+            Vista previa
+          </h2>
+
+          @if (previewSrc(); as src) {
+            <div class="mt-3.5 overflow-hidden rounded-2xl border-2 border-tinta bg-tinta">
+              <iframe
+                [src]="src"
+                title="Vista previa del video de YouTube de la pantalla TV"
+                class="aspect-video w-full border-0"
+                loading="lazy"
+                allow="encrypted-media; picture-in-picture"
+                referrerpolicy="strict-origin-when-cross-origin"
+              ></iframe>
+            </div>
+            <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+              <p class="text-[0.8rem] leading-snug text-oliva">
+                Vista previa del contenido guardado. En la TV se reproduce en silencio y en bucle (o
+                playlist) sin controles visibles, con botón para activar sonido.
+              </p>
+              @if (previewPublica(); as link) {
+                <a
+                  [href]="link"
+                  target="_blank"
+                  rel="noopener"
+                  class="btn btn-linea btn-sm min-h-11 shrink-0"
+                >
+                  <app-icono nombre="diagonal" [tamano]="14" />
+                  Abrir en YouTube
+                </a>
+              }
+            </div>
+          } @else {
+            <div
+              class="mt-3.5 flex flex-col items-center rounded-2xl border-2 border-dashed border-tinta/25 bg-papel px-4 py-7 text-center"
+            >
+              <span
+                class="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-tinta bg-lima"
+                aria-hidden="true"
+              >
+                <app-icono nombre="tv" [tamano]="23" />
+              </span>
+              <p class="mt-3 text-[0.95rem] font-bold text-tinta">Sin video configurado</p>
+              <p class="mx-auto mt-1 max-w-sm text-[0.82rem] leading-relaxed text-oliva">
+                La TV muestra solo la agenda a todo el ancho. Pegá un link de video o playlist de
+                YouTube y guardá para verlo acá. Si ya escribiste uno, guardá los cambios para
+                actualizar la vista previa.
+              </p>
+            </div>
+          }
+        </section>
+      </div>
+    </div>
+  }
+
+  <!-- Confirmación para rotar el enlace -->
+  <dialog
+    #dlgRotar
+    class="modal"
+    (click)="cerrarRotarFondo($event)"
+    aria-labelledby="pant-rotar-titulo"
+  >
+    <div class="modal-panel">
+      <p class="etiqueta text-oliva">Pantalla TV · Seguridad</p>
+      <h2 id="pant-rotar-titulo" class="mt-1 font-display text-[2rem] leading-[0.95] uppercase">
+        ¿Rotar el enlace de la TV?
+      </h2>
+      <p class="mt-2.5 text-sm leading-relaxed text-oliva">
+        El enlace actual dejará de funcionar de inmediato en la TV (va a mostrar “Pantalla no
+        vinculada”). El nuevo enlace se muestra una sola vez; copialo antes de cerrar el panel.
+      </p>
+      <div class="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+        <button type="button" class="btn btn-linea" (click)="cerrarDialogoRotar()">
+          Cancelar
+        </button>
+        <button
+          #btnConfirmarRotar
+          type="button"
+          class="btn btn-tinta"
+          (click)="confirmarRotar()"
+        >
+          <app-icono nombre="reiniciar" [tamano]="17" />
+          Sí, rotar enlace
+        </button>
+      </div>
+    </div>
+  </dialog>
+</div>

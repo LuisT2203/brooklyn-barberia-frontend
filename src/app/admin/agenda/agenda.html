@@ -1,0 +1,567 @@
+<div class="px-4 pt-5 pb-16 sm:px-7 sm:pt-6 xl:px-9 xl:pt-8">
+  <!-- ===================== CABECERA ===================== -->
+  <header>
+    <div class="flex items-center justify-between gap-3">
+      <p class="etiqueta text-oliva">Panel · Agenda del día</p>
+      <button
+        type="button"
+        class="btn btn-tinta btn-sm min-h-11 shrink-0 lg:hidden"
+        (click)="abrirNuevaCita()"
+      >
+        <app-icono nombre="mas" [tamano]="16" />
+        Nueva cita
+      </button>
+    </div>
+    <div class="mt-1.5 flex items-center gap-2 lg:items-end lg:justify-between">
+      <div class="flex min-w-0 flex-1 items-center gap-2 lg:flex-none lg:items-end lg:gap-3">
+        <button
+          type="button"
+          class="btn btn-linea btn-icono-sm shrink-0 lg:hidden"
+          (click)="irAnterior()"
+          aria-label="Día anterior"
+        >
+          <app-icono nombre="flecha-izquierda" [tamano]="18" />
+        </button>
+        <div class="min-w-0 flex-1 text-center lg:text-left">
+          <h1 class="font-display text-[clamp(1.95rem,7.2vw,3.35rem)] leading-[0.9] uppercase">
+            {{ diaSemana() }} {{ diaNumero() }} <span class="text-oliva">de {{ mes() }}</span>
+          </h1>
+          <div class="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 lg:justify-start">
+            @if (esHoy()) {
+              <span class="chip chip-lima">Hoy</span>
+            }
+            <span class="text-[0.8rem] font-medium text-oliva">
+              Hora de Lima (GMT-5)
+              @if (horarioDia(); as horario) {
+                · Atención {{ horario }}
+              }
+            </span>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="btn btn-linea btn-icono-sm shrink-0 lg:hidden"
+          (click)="irSiguiente()"
+          aria-label="Día siguiente"
+        >
+          <app-icono nombre="flecha-derecha" [tamano]="18" />
+        </button>
+      </div>
+
+      <div class="hidden flex-wrap items-center gap-2 lg:flex">
+        <label class="ir-fecha" for="agenda-ir-fecha">
+          <app-icono nombre="calendario" [tamano]="16" />
+          <span class="sr-only">Ir a una fecha</span>
+          <input
+            id="agenda-ir-fecha"
+            type="date"
+            [value]="fecha()"
+            (change)="alElegirFecha($event)"
+            aria-label="Ir a una fecha"
+          />
+        </label>
+        <button type="button" class="btn btn-linea btn-sm" (click)="irHoy()" [disabled]="esHoy()">
+          Hoy
+        </button>
+        <a routerLink="/admin/pantallas" class="btn btn-linea btn-sm">
+          <app-icono nombre="tv" [tamano]="16" />
+          Pantalla TV
+        </a>
+        <button type="button" class="btn btn-tinta btn-sm" (click)="abrirNuevaCita()">
+          <app-icono nombre="mas" [tamano]="16" />
+          Nueva cita
+        </button>
+      </div>
+    </div>
+
+    <!-- Tira de 7 días alrededor de la fecha seleccionada (móvil/tablet) -->
+    <div class="mt-3.5 lg:hidden">
+      <div class="grid grid-cols-7 gap-1.5" role="group" aria-label="Elegir día">
+        @for (dia of tiraDias(); track dia.iso) {
+          <button
+            type="button"
+            class="dia-chip"
+            [class.dia-chip-activo]="dia.iso === fecha()"
+            [attr.aria-pressed]="dia.iso === fecha()"
+            [attr.aria-label]="etiquetaDia(dia.iso) + (dia.esHoy ? ' (hoy)' : '')"
+            (click)="cambiarFecha(dia.iso)"
+          >
+            <span class="dia-chip-semana">{{ dia.diaSemanaCorto }}</span>
+            <span class="dia-chip-num">{{ dia.diaNumero }}</span>
+            <span class="dia-chip-hoy" [class.opacity-0]="!dia.esHoy">Hoy</span>
+          </button>
+        }
+      </div>
+      @if (!esHoy()) {
+        <div class="mt-2.5 flex justify-center">
+          <button type="button" class="btn btn-linea btn-sm min-h-11" (click)="irHoy()">
+            <app-icono nombre="calendario" [tamano]="15" />
+            Volver a hoy
+          </button>
+        </div>
+      }
+    </div>
+  </header>
+
+  <!-- ===================== FILTRO POR BARBERO ===================== -->
+  <div
+    class="filtros-barra -mx-4 mt-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 sm:-mx-7 sm:px-7 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:gap-2 lg:px-0"
+    role="group"
+    aria-label="Filtrar agenda por barbero"
+  >
+    <button
+      type="button"
+      class="filtro-chip"
+      [class.filtro-chip-activo]="filtroValido() === null"
+      [attr.aria-pressed]="filtroValido() === null"
+      (click)="seleccionarBarbero(null)"
+    >
+      Todos
+      <span class="filtro-chip-num">{{ totalTodos() }}</span>
+    </button>
+    @for (barbero of barberos(); track barbero.id) {
+      <button
+        type="button"
+        class="filtro-chip"
+        [class.filtro-chip-activo]="filtroValido() === barbero.id"
+        [attr.aria-pressed]="filtroValido() === barbero.id"
+        (click)="seleccionarBarbero(barbero.id)"
+      >
+        {{ barbero.nombre }}
+        <span class="filtro-chip-num">{{ conteoPorBarbero().get(barbero.id) ?? 0 }}</span>
+      </button>
+    }
+  </div>
+
+  <!-- ===================== ESTADOS DE CARGA / ERROR ===================== -->
+  @if (cargando() && !agendaVisible()) {
+    <div
+      class="mt-5 flex items-center gap-3 rounded-[22px] border-2 border-dashed border-tinta/30 bg-hueso p-6 text-sm text-oliva"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="cargando-spinner" aria-hidden="true"></span>
+      Cargando agenda del día…
+    </div>
+  } @else if (error() && !agendaVisible()) {
+    <div class="alerta-caja alerta-caja-error mt-5" role="alert">
+      <app-icono nombre="alerta" [tamano]="20" class="mt-0.5 shrink-0" />
+      <div class="min-w-0">
+        <p class="font-semibold">No se pudo cargar la agenda.</p>
+        <p class="mt-0.5">{{ error() }}</p>
+        <button type="button" class="btn btn-linea btn-sm mt-2.5 min-h-11" (click)="recargarSilenciosa()">
+          <app-icono nombre="reiniciar" [tamano]="15" />
+          Reintentar
+        </button>
+      </div>
+    </div>
+  } @else if (agendaVisible()) {
+    @if (error()) {
+      <div class="alerta-caja alerta-caja-error mt-4" role="alert">
+        <app-icono nombre="alerta" [tamano]="18" class="mt-0.5 shrink-0" />
+        <span class="min-w-0 flex-1">{{ error() }}</span>
+        <button type="button" class="btn btn-linea btn-sm min-h-11 shrink-0" (click)="recargarSilenciosa()">
+          Reintentar
+        </button>
+      </div>
+    }
+
+    <!-- ===================== RESUMEN DEL DÍA ===================== -->
+    <section class="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4" aria-label="Resumen del día">
+      <div class="rounded-2xl border-2 border-tinta bg-hueso px-3.5 py-3">
+        <p class="etiqueta-sm text-oliva">Citas del día</p>
+        <p class="mt-1 font-display text-[2rem] leading-none tabular-nums">{{ resumen().total }}</p>
+        <p class="mt-1 text-[0.72rem] leading-snug font-medium text-oliva">
+          {{ resumen().confirmadas }} confirmadas · {{ resumen().pendientes }} por confirmar
+        </p>
+      </div>
+      <div class="rounded-2xl border-2 border-tinta bg-lima px-3.5 py-3">
+        <p class="etiqueta-sm text-tinta/75">En atención</p>
+        <p class="mt-1 font-display text-[2rem] leading-none tabular-nums">{{ resumen().enAtencion }}</p>
+        <p class="mt-1 text-[0.72rem] leading-snug font-semibold text-tinta/75">
+          {{ resumen().enAtencion === 0 ? 'Nadie en la silla ahora' : 'En la silla ahora' }}
+        </p>
+      </div>
+      <div
+        class="rounded-2xl border-2 border-tinta px-3.5 py-3 transition-colors"
+        [class.bg-naranja]="resumen().conAviso > 0"
+        [class.bg-hueso]="resumen().conAviso === 0"
+      >
+        <p class="etiqueta-sm" [class.text-tinta]="resumen().conAviso > 0" [class.text-oliva]="resumen().conAviso === 0">
+          Aún no llega
+        </p>
+        <p class="mt-1 font-display text-[2rem] leading-none tabular-nums">{{ resumen().conAviso }}</p>
+        <p class="mt-1 text-[0.72rem] leading-snug font-medium" [class.text-tinta]="resumen().conAviso > 0" [class.text-oliva]="resumen().conAviso === 0">
+          No cambia de estado ni de hora
+        </p>
+      </div>
+      <div class="rounded-2xl border-2 border-tinta bg-hueso px-3.5 py-3">
+        <p class="etiqueta-sm text-oliva">Completadas</p>
+        <p class="mt-1 font-display text-[2rem] leading-none tabular-nums">{{ resumen().completadas }}</p>
+        <p class="mt-1 text-[0.72rem] leading-snug font-medium text-oliva">
+          {{ resumen().noAsistio }} no asistió · {{ resumen().canceladas }} canceladas
+        </p>
+      </div>
+    </section>
+
+    <!-- ===================== BANNER: EN ATENCIÓN AHORA ===================== -->
+    @if (enAtencion().length > 0) {
+      <section class="mt-4 space-y-2.5" aria-label="Citas en atención ahora">
+        @for (cita of enAtencion(); track cita.id) {
+          <article class="flex items-center gap-2 rounded-[22px] border-2 border-tinta bg-lima p-2 shadow-bruto-sm sm:gap-3 sm:p-3">
+            <button
+              type="button"
+              class="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-1.5 text-left sm:gap-3"
+              (click)="abrirDetalle(cita)"
+              [attr.aria-label]="'Abrir detalle de ' + cita.cliente.nombre + ', en atención'"
+            >
+              <span class="punto-vivo ml-0.5 shrink-0" aria-hidden="true"></span>
+              <span class="min-w-0 flex-1">
+                <span class="block font-mono text-[0.58rem] font-bold tracking-[0.12em] uppercase">
+                  En atención ahora
+                </span>
+                <span class="mt-0.5 block truncate text-[0.95rem] leading-tight font-bold">
+                  {{ cita.cliente.nombre }} · {{ cita.servicioNombre }}
+                </span>
+                <span class="mt-0.5 block truncate font-mono text-[0.62rem] font-semibold">
+                  Con {{ cita.barberoNombre }} · desde {{ horaDeLocal(cita.inicio) }} h
+                </span>
+              </span>
+              <span class="hidden shrink-0 font-display text-[1.7rem] leading-none tabular-nums sm:block">
+                {{ horaDeLocal(cita.inicio) }}
+              </span>
+            </button>
+            <button
+              type="button"
+              class="btn btn-tinta btn-sm min-h-11 shrink-0"
+              [disabled]="ocupadoId() === cita.id"
+              (click)="finalizarDesdeBanner(cita)"
+            >
+              <app-icono nombre="check" [tamano]="16" />
+              {{ ocupadoId() === cita.id ? 'Finalizando…' : 'Finalizar' }}
+            </button>
+          </article>
+        }
+      </section>
+    }
+
+    <!-- ===================== VACÍO ===================== -->
+    @if (citasFiltradas().length === 0) {
+      <div class="mt-4 rounded-[26px] border-2 border-dashed border-tinta/35 bg-hueso px-5 py-8 text-center">
+        <span
+          class="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-tinta bg-lima"
+          aria-hidden="true"
+        >
+          <app-icono nombre="calendario" [tamano]="28" />
+        </span>
+        <h2 class="mt-4 font-display text-[2rem] leading-none uppercase">No hay citas para este día</h2>
+        <p class="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-oliva">
+          @if (etiquetaFiltro(); as nombre) {
+            {{ nombre }} no tiene citas el {{ fechaLarga().toLowerCase() }}.
+          } @else {
+            No hay citas registradas el {{ fechaLarga().toLowerCase() }}. Puedes crear una cita manual
+            o elegir otra fecha.
+          }
+        </p>
+        <div class="mt-4 flex flex-col items-center justify-center gap-2 sm:flex-row">
+          <button type="button" class="btn btn-lima btn-sm min-h-11 w-full sm:w-auto" (click)="abrirNuevaCita()">
+            <app-icono nombre="mas" [tamano]="16" />
+            Nueva cita
+          </button>
+          @if (etiquetaFiltro()) {
+            <button type="button" class="btn btn-linea btn-sm min-h-11 w-full sm:w-auto" (click)="seleccionarBarbero(null)">
+              Ver todos los barberos
+            </button>
+          }
+          @if (!esHoy()) {
+            <button type="button" class="btn btn-linea btn-sm min-h-11 w-full sm:w-auto" (click)="irHoy()">
+              Ir a hoy
+            </button>
+          }
+        </div>
+      </div>
+    } @else {
+      <!-- ===================== LISTA MÓVIL (< 1024 px) ===================== -->
+      <section class="mt-4 lg:hidden" aria-label="Citas del día en orden cronológico">
+        <div class="flex items-end justify-between gap-3">
+          <div>
+            <p class="etiqueta text-oliva">Agenda del día</p>
+            <h2 class="mt-0.5 font-display text-[1.8rem] leading-none uppercase">
+              {{ citasFiltradas().length }}
+              {{ citasFiltradas().length === 1 ? 'cita' : 'citas' }}
+              @if (etiquetaFiltro(); as nombre) {
+                <span class="text-oliva">· {{ nombre }}</span>
+              }
+            </h2>
+          </div>
+          @if (cargando()) {
+            <span class="inline-flex items-center gap-1.5 font-mono text-[0.58rem] font-bold tracking-[0.08em] text-oliva uppercase" role="status">
+              <span class="cargando-spinner" aria-hidden="true"></span>
+              Actualizando…
+            </span>
+          }
+        </div>
+
+        <ol class="mt-3 space-y-2.5">
+          @for (cita of citasFiltradas(); track cita.id) {
+            <li>
+              <article
+                class="cita-movil"
+                [class.cita-movil-atencion]="cita.estado === 'EN_ATENCION'"
+                [class.cita-movil-aviso]="tieneAviso(cita)"
+                [class.cita-movil-cerrada]="esEstadoCerrado(cita.estado)"
+              >
+                <button
+                  type="button"
+                  class="block w-full p-3.5 text-left"
+                  (click)="abrirDetalle(cita)"
+                  [attr.aria-label]="descripcionCita(cita)"
+                >
+                  <span class="flex items-start justify-between gap-2">
+                    <span class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <span class="font-display text-[2.15rem] leading-[0.85] tabular-nums">{{
+                        horaDeLocal(cita.inicio)
+                      }}</span>
+                      <span class="font-mono text-[0.62rem] leading-none font-bold tracking-[0.04em] text-oliva uppercase">
+                        {{ cita.duracionMin }} min · hasta {{ horaDeLocal(cita.fin) }}
+                      </span>
+                    </span>
+                    <span [class]="claseChipEstado(cita.estado, tieneAviso(cita))">
+                      @if (cita.estado === 'EN_ATENCION') {
+                        <span class="punto-vivo" aria-hidden="true"></span>
+                      } @else {
+                        <app-icono
+                          [nombre]="iconoEstadoCita(cita.estado, tieneAviso(cita))"
+                          [tamano]="12"
+                        />
+                      }
+                      {{ etiquetaEstadoCita(cita.estado, tieneAviso(cita)) }}
+                    </span>
+                  </span>
+
+                  <span class="mt-2.5 flex items-center gap-3">
+                    <span
+                      class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-tinta font-display text-[1.45rem] leading-none"
+                      [class.bg-lima]="cita.estado === 'EN_ATENCION'"
+                      [class.bg-papel]="cita.estado !== 'EN_ATENCION'"
+                      aria-hidden="true"
+                      >{{ inicialDe(cita.cliente.nombre) }}</span
+                    >
+                    <span class="min-w-0 flex-1">
+                      <span class="block truncate text-[1.02rem] leading-tight font-bold">{{
+                        cita.cliente.nombre
+                      }}</span>
+                      <span class="mt-0.5 block truncate text-[0.84rem] leading-tight font-medium text-oliva"
+                        >{{ cita.servicioNombre }} · {{ cita.barberoNombre }} ·
+                        {{ formatearSoles(cita.precio) }}</span
+                      >
+                    </span>
+                  </span>
+
+                  @if (tieneAviso(cita)) {
+                    <span
+                      class="mt-2.5 inline-flex items-center gap-1.5 rounded-full border-2 border-tinta bg-naranja px-2.5 py-1 font-mono text-[0.62rem] font-bold tracking-[0.03em] uppercase"
+                    >
+                      <app-icono nombre="reloj" [tamano]="13" />
+                      Aún no llega · {{ horaDeLocal(cita.avisoNoLlegaEn!) }}
+                    </span>
+                  }
+                </button>
+
+                @if (accionRapidaCita(cita.estado); as rapida) {
+                  <div class="flex items-center justify-between gap-2 border-t-2 border-dashed border-tinta/15 px-3.5 py-2.5">
+                    <span class="min-w-0 truncate font-mono text-[0.6rem] font-bold tracking-[0.05em] text-oliva uppercase">
+                      Ver detalle
+                    </span>
+                    <button
+                      type="button"
+                      class="btn btn-sm min-h-11 shrink-0"
+                      [class.btn-lima]="rapida.estilo === 'lima'"
+                      [class.btn-tinta]="rapida.estilo === 'tinta'"
+                      [disabled]="ocupadoId() === cita.id"
+                      (click)="ejecutarAccionRapida(cita, rapida.accion)"
+                    >
+                      <app-icono [nombre]="rapida.icono" [tamano]="16" />
+                      {{ ocupadoId() === cita.id ? 'Procesando…' : rapida.label }}
+                    </button>
+                  </div>
+                }
+              </article>
+            </li>
+          }
+        </ol>
+      </section>
+
+      <!-- ===================== CALENDARIO ESCRITORIO (≥ 1024 px) ===================== -->
+      <section class="mt-5 hidden lg:block" aria-label="Calendario de citas por barbero">
+        @if (eje(); as eje) {
+          <div class="overflow-hidden rounded-[26px] border-2 border-tinta bg-hueso shadow-bruto">
+            <div #calScroll class="cal-scroll overflow-auto">
+              <div class="cal-min">
+                <!-- Cabecera de columnas -->
+                <div class="cal-cabecera" [style.--cols]="columnas().length">
+                  <div class="cal-esquina flex flex-col justify-center px-3 py-2.5">
+                    <span class="etiqueta-sm text-oliva">Hora</span>
+                    <span class="font-mono text-[0.56rem] font-semibold text-oliva">GMT-5</span>
+                  </div>
+                  @for (col of columnas(); track col.barbero.id; let idx = $index) {
+                    <div class="flex min-w-0 items-center gap-2.5 border-l-2 border-tinta/10 px-3 py-2.5">
+                      <span
+                        class="monograma-a flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-tinta font-display text-[1.15rem] leading-none text-tinta"
+                        [attr.data-tono]="idx % 3 === 0 ? 'lima' : idx % 3 === 1 ? 'ambar' : 'papel'"
+                        aria-hidden="true"
+                        >{{ col.inicial }}</span
+                      >
+                      <div class="min-w-0 flex-1">
+                        <p class="truncate font-display text-[1.4rem] uppercase leading-none">
+                          {{ col.barbero.nombre }}
+                        </p>
+                        <p class="mt-0.5 truncate font-mono text-[0.56rem] font-bold tracking-[0.1em] text-oliva uppercase">
+                          {{ col.cantidad }} {{ col.cantidad === 1 ? 'cita' : 'citas' }}
+                        </p>
+                      </div>
+                      @if (col.tieneAtencion) {
+                        <span class="chip chip-lima shrink-0">
+                          <span class="punto-vivo" aria-hidden="true"></span>
+                          En atención
+                        </span>
+                      }
+                    </div>
+                  }
+                </div>
+
+                <!-- Cuerpo: eje de horas + columnas -->
+                <div class="cal-cuerpo" [style.--cols]="columnas().length">
+                  <div class="cal-eje relative" [style.height.px]="eje.altoTotal">
+                    @for (h of eje.horas; track h.label; let primero = $first) {
+                      <span
+                        class="cal-hora font-mono text-[0.65rem] font-bold tabular-nums text-oliva"
+                        [class.cal-hora-primera]="primero"
+                        [style.top.px]="h.top"
+                        >{{ h.label }}</span
+                      >
+                    }
+                  </div>
+
+                  @for (col of columnas(); track col.barbero.id) {
+                    <div
+                      class="cal-columna relative border-l-2 border-tinta/10"
+                      [style.height.px]="eje.altoTotal"
+                    >
+                      @for (item of col.citas; track item.cita.id) {
+                        <button
+                          type="button"
+                          class="bloque-cita group"
+                          [attr.data-estado]="item.cita.estado"
+                          [class.con-aviso]="tieneAviso(item.cita)"
+                          [style.top.px]="topCita(item.cita)"
+                          [style.height.px]="altoCita(item.cita)"
+                          [style.left]="posicionIzq(item.carril)"
+                          [style.width]="anchoCarril(item.carril)"
+                          [attr.aria-label]="descripcionCita(item.cita)"
+                          (click)="abrirDetalle(item.cita)"
+                        >
+                          <span class="flex min-w-0 items-center gap-1.5">
+                            <span class="font-mono text-[0.7rem] leading-none font-extrabold tabular-nums">{{
+                              horaDeLocal(item.cita.inicio)
+                            }}</span>
+                            @if (item.cita.estado === 'EN_ATENCION') {
+                              <span class="tag tag-atencion">
+                                <span class="punto-vivo" aria-hidden="true"></span>
+                                En atención
+                              </span>
+                            } @else if (tieneAviso(item.cita)) {
+                              <span class="tag tag-aviso">
+                                <app-icono nombre="reloj" [tamano]="10" />
+                                Aún no llega
+                              </span>
+                            } @else if (item.cita.estado === 'PENDIENTE') {
+                              <span class="tag tag-pendiente">Por confirmar</span>
+                            } @else if (item.cita.estado === 'COMPLETADA') {
+                              <span class="tag tag-completada">
+                                <app-icono nombre="check" [tamano]="10" />
+                                Completada
+                              </span>
+                            } @else if (item.cita.estado === 'NO_ASISTIO') {
+                              <span class="tag tag-no-asistio">No asistió</span>
+                            } @else if (item.cita.estado === 'CANCELADA') {
+                              <span class="tag tag-cancelada">Cancelada</span>
+                            }
+                          </span>
+                          <span class="mt-0.5 flex min-w-0 items-baseline gap-1.5">
+                            <span class="truncate text-[0.84rem] leading-tight font-bold">{{
+                              item.cita.cliente.nombre
+                            }}</span>
+                            <span class="truncate text-[0.72rem] leading-tight font-medium opacity-80"
+                              >· {{ item.cita.servicioNombre }}</span
+                            >
+                          </span>
+                          @if (item.cita.duracionMin >= 40) {
+                            <span
+                              class="mt-0.5 block truncate font-mono text-[0.6rem] leading-tight font-semibold opacity-65"
+                              >{{ horaDeLocal(item.cita.fin) }} h · {{ item.cita.duracionMin }} min ·
+                              {{ formatearSoles(item.cita.precio) }}</span
+                            >
+                          }
+                        </button>
+                      }
+                    </div>
+                  }
+
+                  <!-- Línea de hora actual: solo si la fecha es hoy y cae dentro del eje -->
+                  @if (posicionAhora(); as topAhora) {
+                    <div class="cal-ahora" [style.top.px]="topAhora" aria-hidden="true">
+                      <span class="cal-ahora-tag">Ahora {{ horaAhora() }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Leyenda -->
+            <footer
+              class="flex flex-col gap-3 border-t-2 border-tinta bg-papel px-4 py-3 sm:px-5 xl:flex-row xl:items-center xl:justify-between"
+            >
+              <ul
+                class="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[0.6rem] font-bold tracking-[0.08em] text-tinta uppercase"
+              >
+                <li class="inline-flex items-center gap-1.5">
+                  <span class="muestra muestra-confirmada" aria-hidden="true"></span> Confirmada
+                </li>
+                <li class="inline-flex items-center gap-1.5">
+                  <span class="muestra muestra-pendiente" aria-hidden="true"></span> Por confirmar
+                </li>
+                <li class="inline-flex items-center gap-1.5">
+                  <span class="muestra muestra-atencion" aria-hidden="true"></span> En atención
+                </li>
+                <li class="inline-flex items-center gap-1.5">
+                  <span class="muestra muestra-completada" aria-hidden="true"></span> Completada
+                </li>
+                <li class="inline-flex items-center gap-1.5">
+                  <span class="muestra muestra-aviso" aria-hidden="true"></span> Aún no llega
+                </li>
+              </ul>
+              <p class="text-[0.76rem] font-medium text-oliva">
+                Haz clic en una cita para ver el detalle y operar su estado. Si dos citas se cruzan,
+                se muestran lado a lado.
+              </p>
+            </footer>
+          </div>
+        }
+      </section>
+    }
+  }
+</div>
+
+<!-- ===================== DIÁLOGOS ===================== -->
+<app-cita-detalle
+  (cambio)="alCitaCambiada($event)"
+  (recargar)="alPedirRecargarDetalle()"
+  (reprogramar)="alPedirReprogramar($event)"
+/>
+<app-nueva-cita (creada)="alCrearCita($event)" />
+<app-reprogramar-cita
+  (reprogramada)="alReprogramada($event)"
+  (recargar)="alRecargarDesdeReprogramar()"
+/>
+<app-resena-dialog />

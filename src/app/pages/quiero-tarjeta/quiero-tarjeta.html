@@ -1,0 +1,357 @@
+<div
+  class="quiero-pagina relative min-h-dvh overflow-x-clip text-tinta"
+  [style.--marca-fondo]="paleta().fondoPagina"
+>
+  <div class="quiero-patron pointer-events-none absolute inset-0" aria-hidden="true"></div>
+
+  <!-- ===================== HEADER ===================== -->
+  <header class="relative z-10">
+    <div class="contenedor flex h-16 items-center justify-between gap-3">
+      <a
+        [routerLink]="['/b', slug()]"
+        class="inline-flex min-h-11 items-center gap-2.5 py-1 text-tinta"
+        [attr.aria-label]="(negocio()?.nombre ?? 'Barbería') + ', volver al inicio'"
+      >
+        @if (negocio(); as n) {
+          @if (n.logoUrl) {
+            <img [src]="n.logoUrl" [alt]="n.nombre" class="h-10 max-w-[9rem] object-contain" />
+          } @else {
+            <span
+              class="flex h-9 w-9 items-center justify-center rounded-full border-2 border-tinta font-display text-[1.3rem] leading-none"
+              [style.background]="paleta().base"
+              [style.color]="paleta().texto"
+              aria-hidden="true"
+              >{{ marca().principal.charAt(0) }}</span
+            >
+            <span class="flex items-baseline gap-2">
+              <span class="font-display text-[1.55rem] leading-none tracking-[0.02em]">{{
+                marca().principal
+              }}</span>
+              @if (marca().secundaria) {
+                <span
+                  class="hidden font-mono text-[0.5rem] leading-[1.15] font-bold tracking-[0.18em] text-tinta/70 sm:inline"
+                  >{{ marca().secundaria }}</span
+                >
+              }
+            </span>
+          }
+        } @else {
+          <span class="font-display text-[1.55rem] leading-none tracking-[0.02em]">BARBERÍA</span>
+        }
+      </a>
+      <a [routerLink]="['/b', slug()]" class="btn btn-linea btn-sm bg-hueso/60">
+        <app-icono nombre="inicio" [tamano]="16" />
+        Inicio
+      </a>
+    </div>
+  </header>
+
+  <main id="contenido" class="contenedor relative z-10 pt-2 pb-20 sm:pt-5">
+    @if (cargando()) {
+      <!-- ===================== CARGANDO ===================== -->
+      <div
+        class="mx-auto mt-10 flex max-w-md flex-col items-center gap-3 rounded-[26px] border-2 border-tinta bg-hueso px-6 py-10 text-center shadow-bruto"
+        role="status"
+        aria-live="polite"
+      >
+        <span class="cargando-spinner" aria-hidden="true"></span>
+        <p class="etiqueta text-oliva">Cargando tu tarjeta…</p>
+      </div>
+    } @else if (errorCarga(); as mensaje) {
+      <!-- ===================== ERROR ===================== -->
+      <section
+        class="mx-auto mt-6 max-w-lg rounded-[28px] border-2 border-tinta bg-hueso p-6 shadow-bruto sm:p-8"
+        aria-labelledby="error-titulo"
+      >
+        <span
+          class="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-tinta bg-naranja"
+          aria-hidden="true"
+        >
+          <app-icono nombre="alerta" [tamano]="26" />
+        </span>
+        <p class="etiqueta mt-4 text-oliva">Tarjeta de fidelidad</p>
+        <h1 id="error-titulo" class="mt-1 font-display text-[2.4rem] leading-[0.92] uppercase">
+          No pudimos abrir esta página
+        </h1>
+        <p class="mt-3 text-sm leading-relaxed text-oliva" role="alert">{{ mensaje }}</p>
+        <div class="mt-6 flex flex-col gap-2.5 sm:flex-row">
+          <button type="button" class="btn btn-tinta" (click)="reintentar()">
+            <app-icono nombre="reiniciar" [tamano]="18" />
+            Reintentar
+          </button>
+          <a routerLink="/" class="btn btn-linea">Volver al inicio</a>
+        </div>
+      </section>
+    } @else if (verificandoRecordada()) {
+      <!-- ===================== ABRIENDO TARJETA RECORDADA ===================== -->
+      <div
+        class="mx-auto mt-10 flex max-w-md flex-col items-center gap-3 rounded-[26px] border-2 border-tinta bg-hueso px-6 py-10 text-center shadow-bruto"
+        role="status"
+        aria-live="polite"
+      >
+        <span class="cargando-spinner" aria-hidden="true"></span>
+        <p class="font-display text-[1.8rem] leading-none uppercase">Abriendo tu tarjeta…</p>
+        <p class="text-sm text-oliva">Este dispositivo ya recuerda tu tarjeta de fidelidad.</p>
+      </div>
+    } @else if (negocio(); as negocio) {
+      <div class="mx-auto grid w-full max-w-[68rem] items-start gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-12">
+        <section class="min-w-0" aria-labelledby="quiero-titulo">
+          <p class="etiqueta text-oliva">
+            <span class="text-tinta">Fidelidad</span> · {{ negocio.nombre }}
+          </p>
+          <h1
+            id="quiero-titulo"
+            class="mt-2 font-display text-[clamp(2.7rem,10vw,4rem)] leading-[0.88] uppercase"
+          >
+            Quiero mi<br /><span class="relative inline-block">
+              tarjeta
+              <span
+                class="absolute inset-x-0 bottom-1 -z-10 h-3 -rotate-1 sm:h-4"
+                [style.background]="paleta().base"
+                aria-hidden="true"
+              ></span>
+            </span>
+          </h1>
+
+          @if (pausa()) {
+            <!-- ===================== PROGRAMA EN PAUSA ===================== -->
+            <div
+              class="mt-6 rounded-[26px] border-2 border-tinta bg-hueso p-5 shadow-bruto sm:p-6"
+              role="status"
+            >
+              <span
+                class="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-tinta bg-ambar"
+                aria-hidden="true"
+              >
+                <app-icono nombre="reloj" [tamano]="22" />
+              </span>
+              <h2 class="mt-4 font-display text-[2rem] leading-none uppercase">
+                La tarjeta está en pausa
+              </h2>
+              <p class="mt-2.5 text-sm leading-relaxed text-oliva">
+                El programa de fidelidad de {{ negocio.nombre }} no está recibiendo tarjetas nuevas
+                por ahora. Si ya tenías una, tus sellos se conservan.
+              </p>
+              <div class="mt-5 flex flex-col gap-2.5 sm:flex-row">
+                <a
+                  [href]="whatsappPausa()"
+                  target="_blank"
+                  rel="noopener"
+                  class="btn btn-lima"
+                >
+                  <app-icono nombre="whatsapp" [tamano]="18" />
+                  Consultar por WhatsApp
+                </a>
+                <a [routerLink]="['/b', slug()]" class="btn btn-linea">Volver al inicio</a>
+              </div>
+            </div>
+          } @else if (respuestaGenerica(); as respuesta) {
+            <!-- ===================== TELÉFONO EXISTENTE: MENSAJE GENÉRICO ===================== -->
+            <div
+              class="mt-6 rounded-[26px] border-2 border-tinta bg-hueso p-5 shadow-bruto sm:p-6"
+              role="status"
+              aria-live="polite"
+            >
+              <span
+                class="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-tinta bg-ambar"
+                aria-hidden="true"
+              >
+                <app-icono nombre="info" [tamano]="22" />
+              </span>
+              <h2
+                #tituloFormulario
+                tabindex="-1"
+                class="mt-4 font-display text-[2rem] leading-[0.95] uppercase outline-none"
+              >
+                Ese número ya tiene tarjeta
+              </h2>
+              <p class="mt-2.5 text-[0.95rem] leading-relaxed font-medium text-tinta">
+                {{ respuesta.mensaje }}
+              </p>
+              <p class="mt-2 text-sm leading-relaxed text-oliva">
+                Por seguridad no mostramos tarjetas de otros números desde aquí. Si es tu número,
+                pídele al negocio que te comparta tu enlace personal o escríbele por WhatsApp.
+              </p>
+              <div class="mt-5 flex flex-col gap-2.5 sm:flex-row">
+                <a
+                  [href]="whatsappAyuda()"
+                  target="_blank"
+                  rel="noopener"
+                  class="btn btn-lima"
+                >
+                  <app-icono nombre="whatsapp" [tamano]="18" />
+                  Escribir por WhatsApp
+                </a>
+                <button type="button" class="btn btn-linea" (click)="probarOtroNumero()">
+                  Probar con otro número
+                </button>
+              </div>
+            </div>
+          } @else {
+            <!-- ===================== FORMULARIO ===================== -->
+            <div class="mt-6 rounded-[26px] border-2 border-tinta bg-hueso p-5 shadow-bruto sm:p-6">
+              <h2
+                #tituloFormulario
+                tabindex="-1"
+                class="font-display text-[1.9rem] leading-none uppercase outline-none"
+              >
+                Crea tu tarjeta
+              </h2>
+              <p class="mt-2 text-sm leading-relaxed text-oliva">
+                Suma un sello por cada visita y al completar
+                <strong class="font-semibold text-tinta">{{ fidelidad().sellosRequeridos }}</strong>
+                canjea <strong class="font-semibold text-tinta">{{ fidelidad().premio }}</strong>. Sin
+                apps ni contraseñas: tu tarjeta vive en este navegador.
+              </p>
+
+              <form class="mt-5 grid gap-4" (submit)="crearTarjeta(); $event.preventDefault()" novalidate>
+                <div class="campo">
+                  <label for="quiero-nombre" class="campo-label">Nombre y apellido</label>
+                  <input
+                    #inputNombre
+                    id="quiero-nombre"
+                    name="nombre"
+                    type="text"
+                    class="input"
+                    placeholder="Ej. María García"
+                    autocomplete="name"
+                    maxlength="120"
+                    [value]="nombre()"
+                    (input)="alCambiarNombre($event)"
+                    [attr.aria-invalid]="errorNombre() ? 'true' : null"
+                    [attr.aria-describedby]="errorNombre() ? 'quiero-nombre-error' : null"
+                    [disabled]="enviando()"
+                  />
+                  @if (errorNombre()) {
+                    <p id="quiero-nombre-error" class="mensaje-error" role="alert">
+                      <app-icono nombre="alerta" [tamano]="14" />
+                      Escribe tu nombre para personalizar tu tarjeta.
+                    </p>
+                  }
+                </div>
+
+                <div class="campo">
+                  <label for="quiero-celular" class="campo-label">
+                    Celular
+                    <span class="campo-opcional">9 dígitos, empieza con 9</span>
+                  </label>
+                  <input
+                    #inputCelular
+                    id="quiero-celular"
+                    name="celular"
+                    type="tel"
+                    class="input"
+                    placeholder="912 345 678"
+                    autocomplete="tel-national"
+                    inputmode="numeric"
+                    maxlength="9"
+                    [value]="celular()"
+                    (input)="alCambiarCelular($event)"
+                    [attr.aria-invalid]="errorCelular() ? 'true' : null"
+                    [attr.aria-describedby]="
+                      errorCelular() ? 'quiero-celular-ayuda quiero-celular-error' : 'quiero-celular-ayuda'
+                    "
+                    [disabled]="enviando()"
+                  />
+                  <p id="quiero-celular-ayuda" class="ayuda">
+                    Lo usamos solo para identificarte en el negocio y evitar tarjetas duplicadas.
+                  </p>
+                  @if (errorCelular()) {
+                    <p id="quiero-celular-error" class="mensaje-error" role="alert">
+                      <app-icono nombre="alerta" [tamano]="14" />
+                      Ingresa un celular peruano válido de 9 dígitos (por ejemplo 912 345 678).
+                    </p>
+                  }
+                </div>
+
+                <div class="campo">
+                  <label
+                    for="quiero-consentimiento"
+                    class="flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border-2 border-tinta/20 bg-white px-3.5 py-3"
+                    [class.border-ladrillo]="errorConsentimiento()"
+                  >
+                    <input
+                      #inputConsent
+                      id="quiero-consentimiento"
+                      name="consentimiento"
+                      type="checkbox"
+                      class="mt-0.5 h-5 w-5 shrink-0 accent-[#0b0c0a]"
+                      [checked]="consentimiento()"
+                      (change)="alCambiarConsentimiento($event)"
+                      [attr.aria-invalid]="errorConsentimiento() ? 'true' : null"
+                      [attr.aria-describedby]="errorConsentimiento() ? 'quiero-consent-error' : null"
+                      [disabled]="enviando()"
+                    />
+                    <span class="text-[0.84rem] leading-snug font-medium text-tinta">
+                      Acepto que {{ negocio.nombre }} trate mis datos personales para crear y gestionar
+                      mi tarjeta de fidelidad (Ley 29733).
+                    </span>
+                  </label>
+                  @if (errorConsentimiento()) {
+                    <p id="quiero-consent-error" class="mensaje-error" role="alert">
+                      <app-icono nombre="alerta" [tamano]="14" />
+                      Necesitamos tu consentimiento para crear tu tarjeta.
+                    </p>
+                  }
+                </div>
+
+                @if (errorFormulario(); as mensaje) {
+                  <div class="alerta-caja alerta-caja-error" role="alert">
+                    <app-icono nombre="alerta" [tamano]="18" class="mt-0.5 shrink-0" />
+                    <span class="min-w-0">{{ mensaje }}</span>
+                  </div>
+                }
+
+                <button type="submit" class="btn btn-tinta btn-lg w-full" [disabled]="enviando()">
+                  @if (enviando()) {
+                    <span class="cargando-spinner cargando-spinner-claro" aria-hidden="true"></span>
+                    Creando tu tarjeta…
+                  } @else {
+                    <app-icono nombre="tarjeta" [tamano]="20" />
+                    Crear mi tarjeta
+                  }
+                </button>
+              </form>
+
+              <p class="mt-4 border-t-2 border-dashed border-tinta/15 pt-3 text-[0.82rem] leading-relaxed text-oliva">
+                ¿Ya tenías tarjeta en otro celular?
+                <a
+                  [href]="whatsappAyuda()"
+                  target="_blank"
+                  rel="noopener"
+                  class="inline-flex min-h-11 items-center gap-1 font-semibold text-tinta underline underline-offset-4"
+                >
+                  Pídele el enlace al negocio por WhatsApp
+                </a>
+              </p>
+            </div>
+          }
+        </section>
+
+        <!-- ===================== VISTA PREVIA DE LA TARJETA ===================== -->
+        <aside
+          class="mx-auto w-full max-w-[25rem] lg:sticky lg:top-6 lg:mx-0 lg:max-w-[26rem] lg:justify-self-end"
+          aria-label="Vista previa de tu tarjeta de fidelidad"
+        >
+          <p class="etiqueta mb-3 text-center text-tinta/70">Así se ve tu tarjeta</p>
+          <app-tarjeta-fidelidad
+            modo="preview"
+            [nombreNegocio]="negocio.nombre"
+            [logoUrl]="negocio.logoUrl"
+            [colorMarca]="negocio.colorMarca"
+            [tarjetaNombre]="fidelidad().nombre"
+            clienteNombre="Tu nombre"
+            [sellos]="0"
+            [requeridos]="fidelidad().sellosRequeridos"
+            [premio]="fidelidad().premio"
+            [programaActivo]="!pausa()"
+          />
+          <p class="mt-4 text-center text-[0.82rem] leading-relaxed text-tinta/75">
+            Tu tarjeta queda guardada en este navegador. También puedes mostrarla desde el link
+            personal que te comparta el negocio.
+          </p>
+        </aside>
+      </div>
+    }
+  </main>
+</div>

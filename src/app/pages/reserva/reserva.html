@@ -1,0 +1,871 @@
+<div class="min-h-dvh bg-papel text-tinta">
+  <!-- ===================== HEADER ===================== -->
+  <header class="border-b-2 border-tinta/10 bg-papel">
+    <div class="contenedor flex h-16 items-center justify-between gap-3">
+      <a
+        [routerLink]="['/b', slug()]"
+        class="inline-flex min-h-11 items-end gap-2 py-1 text-tinta"
+        [attr.aria-label]="(negocio()?.nombre || 'Barbería') + ', volver al inicio'"
+      >
+        @if (negocio()?.logoUrl) {
+          <img [src]="negocio()!.logoUrl" [alt]="negocio()!.nombre" class="h-10 max-w-[10rem] object-contain" />
+        } @else {
+          <span class="font-display text-[1.65rem] leading-none tracking-[0.02em]">{{ marca().principal }}</span>
+          @if (marca().secundaria) {
+            <span class="mb-0.5 font-mono text-[0.5rem] font-bold leading-[1.15] tracking-[0.18em] text-oliva">{{
+              marca().secundaria
+            }}</span>
+          }
+        }
+      </a>
+      <p class="etiqueta hidden text-oliva md:block">Reserva tu cita</p>
+      @if (negocio()) {
+        <a [href]="whatsappAyuda()" target="_blank" rel="noopener" class="btn btn-linea btn-sm">
+          <app-icono nombre="whatsapp" [tamano]="16" />
+          <span class="hidden sm:inline">¿Dudas?</span> WhatsApp
+        </a>
+      }
+    </div>
+  </header>
+
+  <main id="contenido" class="contenedor py-7 sm:py-10">
+    <div #wizard class="mx-auto max-w-3xl scroll-mt-24">
+      @if (cargandoCatalogo()) {
+        <!-- ===================== CARGANDO CATÁLOGO ===================== -->
+        <section
+          class="rounded-[28px] border-2 border-tinta bg-hueso p-8 text-center shadow-bruto sm:p-12"
+          role="status"
+          aria-live="polite"
+        >
+          <span
+            class="mx-auto block h-10 w-10 animate-spin rounded-full border-4 border-tinta border-t-transparent"
+            aria-hidden="true"
+          ></span>
+          <p class="etiqueta mt-4 text-oliva">Cargando servicios y horarios…</p>
+        </section>
+      } @else if (errorCatalogo()) {
+        <!-- ===================== ERROR DE CATÁLOGO ===================== -->
+        <section class="rounded-[28px] border-2 border-tinta bg-hueso p-6 shadow-bruto sm:p-8">
+          <p class="etiqueta text-oliva">Reserva tu cita</p>
+          <h1 class="mt-1 font-display text-[clamp(2.1rem,6.5vw,3rem)] uppercase leading-[0.94]">
+            No pudimos cargar la reserva
+          </h1>
+          <p class="alerta-caja alerta-caja-error mt-4" role="alert">
+            <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+            <span>{{ errorCatalogo() }}</span>
+          </p>
+          <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+            <button type="button" class="btn btn-lima" (click)="reintentarCatalogo()">
+              <app-icono nombre="reiniciar" [tamano]="18" />
+              Reintentar
+            </button>
+            <a [routerLink]="['/b', slug()]" class="btn btn-linea">Volver al inicio</a>
+          </div>
+        </section>
+      } @else if (pausada()) {
+        <!-- ===================== AGENDA PAUSADA ===================== -->
+        <section class="rounded-[28px] border-2 border-tinta bg-hueso p-6 shadow-bruto sm:p-8" role="status">
+          <span
+            class="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-tinta bg-ambar"
+            aria-hidden="true"
+          >
+            <app-icono nombre="reloj" [tamano]="26" />
+          </span>
+          <p class="etiqueta mt-4 text-oliva">Reservas en línea</p>
+          <h1
+            tabindex="-1"
+            class="mt-1 font-display text-[clamp(2.2rem,7vw,3rem)] uppercase leading-[0.94] outline-none"
+          >
+            Reservas en línea pausadas
+          </h1>
+          <p class="mt-2 max-w-xl text-sm leading-relaxed text-oliva">
+            Por ahora no estamos tomando reservas en línea. Escríbenos por WhatsApp y te ayudamos a
+            agendar tu cita.
+          </p>
+          @if (errorReserva()) {
+            <p class="alerta-caja alerta-caja-error mt-4" role="alert">
+              <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+              <span>{{ errorReserva() }}</span>
+            </p>
+          }
+          <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+            <a [href]="whatsappAyuda()" target="_blank" rel="noopener" class="btn btn-lima">
+              <app-icono nombre="whatsapp" [tamano]="18" />
+              Escribir por WhatsApp
+            </a>
+            <a [routerLink]="['/b', slug()]" class="btn btn-linea">Volver al inicio</a>
+          </div>
+        </section>
+      } @else if (citaCreada(); as cita) {
+        <!-- ===================== ÉXITO ===================== -->
+        <section
+          class="anim-subir overflow-hidden rounded-[28px] border-2 border-tinta bg-hueso shadow-bruto"
+          aria-labelledby="titulo-exito"
+        >
+          <div
+            class="zona-oscura relative overflow-hidden border-b-2 border-tinta bg-tinta px-5 py-7 text-center text-papel sm:px-8 sm:py-9"
+          >
+            <div
+              class="patron-puntos-claro pointer-events-none absolute inset-0 opacity-30"
+              aria-hidden="true"
+            ></div>
+            <div class="relative">
+              <span
+                class="anim-pop mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-tinta bg-lima text-tinta shadow-[4px_4px_0_0_#f3efe3]"
+              >
+                <app-icono nombre="check" [tamano]="30" />
+              </span>
+              <p class="etiqueta mt-4 text-salvia">{{ cita.negocio.nombre }}</p>
+              <h1
+                #tituloExito
+                id="titulo-exito"
+                tabindex="-1"
+                class="mt-1 font-display text-[clamp(2.7rem,8vw,4rem)] uppercase leading-[0.9] outline-none"
+              >
+                Reserva recibida
+              </h1>
+              <p
+                class="mt-3 inline-flex items-center gap-2 rounded-full border-2 border-tinta bg-ambar px-3.5 py-1.5 font-mono text-[0.72rem] font-bold uppercase tracking-[0.1em] text-tinta"
+              >
+                <app-icono nombre="reloj" [tamano]="15" />
+                Pendiente de confirmación
+              </p>
+            </div>
+          </div>
+
+          <div class="p-5 sm:p-8">
+            <p class="text-center text-[0.95rem] leading-relaxed text-oliva">
+              <strong class="font-semibold text-tinta">El negocio debe confirmar tu cita.</strong>
+              Guarda tu enlace de gestión para reprogramar o cancelar dentro de la ventana permitida.
+            </p>
+
+            @if (cita.retencionHasta) {
+              <div class="mt-4 flex items-start gap-2.5 rounded-2xl border-2 border-tinta bg-ambar px-4 py-3 text-sm leading-snug text-tinta">
+                <app-icono nombre="reloj" [tamano]="18" class="mt-0.5 shrink-0" />
+                <p>
+                  <strong class="font-bold">Tu hora queda retenida hasta el {{ textoRetencion(cita) }}.</strong>
+                  Si el negocio no confirma a tiempo, la hora se libera automáticamente.
+                </p>
+              </div>
+            }
+
+            <dl class="mt-6 overflow-hidden rounded-2xl border-2 border-tinta bg-white">
+              <div class="res-fila">
+                <div class="min-w-0">
+                  <dt class="etiqueta-sm text-oliva">Servicio</dt>
+                  <dd class="mt-0.5 text-[0.95rem] font-semibold leading-snug">
+                    {{ cita.servicioNombre }}
+                    <span class="font-normal text-oliva">· {{ cita.duracionMin }} min</span>
+                  </dd>
+                </div>
+              </div>
+              <div class="res-fila">
+                <div class="min-w-0">
+                  <dt class="etiqueta-sm text-oliva">Barbero</dt>
+                  <dd class="mt-0.5 text-[0.95rem] font-semibold leading-snug">
+                    {{ cita.barberoNombre }}
+                  </dd>
+                </div>
+              </div>
+              <div class="res-fila">
+                <div class="min-w-0">
+                  <dt class="etiqueta-sm text-oliva">Fecha y hora</dt>
+                  <dd class="mt-0.5 text-[0.95rem] font-semibold leading-snug">
+                    {{ fechaHoraCita(cita) }}
+                  </dd>
+                </div>
+              </div>
+              <div class="res-fila">
+                <div class="min-w-0">
+                  <dt class="etiqueta-sm text-oliva">A nombre de</dt>
+                  <dd class="mt-0.5 text-[0.95rem] font-semibold leading-snug">
+                    {{ cita.clienteNombre }}
+                  </dd>
+                </div>
+              </div>
+              <div class="res-fila">
+                <div class="min-w-0">
+                  <dt class="etiqueta-sm text-oliva">Dirección</dt>
+                  <dd class="mt-0.5 text-[0.95rem] font-semibold leading-snug">
+                    {{ cita.negocio.direccion }}
+                  </dd>
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-4 bg-tinta px-4 py-3 text-papel sm:px-5">
+                <dt class="etiqueta text-lima">Pagas en el local</dt>
+                <dd class="font-display text-2xl leading-none">{{ formatearSoles(cita.precio) }}</dd>
+              </div>
+            </dl>
+
+            <div class="mt-5 grid gap-3 sm:grid-cols-2">
+              <a
+                [routerLink]="['/b', cita.negocio.slug, 'cita', cita.gestionToken]"
+                class="btn btn-lima w-full"
+              >
+                <app-icono nombre="calendario" [tamano]="19" />
+                Gestionar mi cita
+              </a>
+              <a
+                [href]="urlCalendario(cita.gestionToken)"
+                download
+                class="btn btn-linea w-full"
+              >
+                <app-icono nombre="reloj" [tamano]="18" />
+                Descargar .ics
+              </a>
+            </div>
+            <div class="mt-3 grid gap-3 sm:grid-cols-2">
+              <button type="button" class="btn btn-linea w-full" (click)="copiarLinkCita(cita)">
+                <app-icono nombre="enlace" [tamano]="18" />
+                Copiar link de gestión
+              </button>
+              <button type="button" class="btn btn-linea w-full" (click)="compartirCita(cita)">
+                <app-icono nombre="diagonal" [tamano]="18" />
+                Compartir cita
+              </button>
+            </div>
+            <p class="mt-2 text-center text-[0.78rem] leading-snug text-oliva">
+              Guardá o compartí tu link de gestión (es personal): te sirve para reprogramar o cancelar
+              antes de la cita. El archivo .ics solo agrega la cita a tu calendario.
+            </p>
+
+            <a
+              [routerLink]="
+                cita.tarjetaToken
+                  ? ['/b', slug(), 'tarjeta', cita.tarjetaToken]
+                  : ['/b', slug(), 'tarjeta']
+              "
+              class="btn btn-tinta mt-3 w-full"
+            >
+              <app-icono nombre="tarjeta" [tamano]="19" />
+              Ver mi tarjeta
+            </a>
+            <p class="mt-2 text-center text-[0.78rem] leading-snug text-oliva">
+              @if (cita.tarjetaToken) {
+                Tu tarjeta de fidelidad ya está lista y guardada en este dispositivo.
+              } @else {
+                Abre tu tarjeta de fidelidad con este número o crea la tuya en segundos.
+              }
+            </p>
+
+            <div
+              class="mt-5 flex flex-col items-start justify-between gap-2 text-[0.82rem] text-oliva sm:flex-row sm:items-center"
+            >
+              <span class="inline-flex items-center gap-2">
+                <app-icono nombre="bebida" [tamano]="16" class="text-tinta" />
+                Bebida de cortesía incluida en tu visita.
+              </span>
+              <div class="flex items-center gap-4">
+                <button type="button" class="btn-texto" (click)="reservarOtra()">Reservar otra cita</button>
+                <a
+                  [routerLink]="['/b', slug()]"
+                  class="inline-flex min-h-11 items-center font-semibold text-tinta underline underline-offset-4"
+                  >Volver al inicio</a
+                >
+              </div>
+            </div>
+          </div>
+        </section>
+      } @else {
+        <!-- ===================== INDICADOR DE PASOS ===================== -->
+        <div class="mb-5">
+          <div class="flex items-center justify-between gap-3 md:hidden">
+            <p class="etiqueta text-oliva">Paso {{ paso() }} de {{ totalPasos }}</p>
+            <p class="font-mono text-[0.68rem] font-bold uppercase tracking-[0.12em] text-tinta">
+              {{ pasoInfo().etiqueta }}
+            </p>
+          </div>
+          <div class="mt-2.5 grid grid-cols-5 gap-1.5 md:hidden" aria-hidden="true">
+            @for (p of pasos; track p.n) {
+              <span
+                class="h-1.5 rounded-full border border-tinta"
+                [class.bg-lima]="p.n <= paso()"
+                [class.bg-tinta]="p.n > paso()"
+                [class.opacity-25]="p.n > paso()"
+              ></span>
+            }
+          </div>
+
+          <ol class="hidden items-center gap-2 md:flex" aria-label="Pasos de la reserva">
+            @for (p of pasos; track p.n; let ultimo = $last) {
+              <li class="flex flex-1 items-center gap-2">
+                <span
+                  class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-tinta font-mono text-xs font-bold"
+                  [class.bg-lima]="p.n <= paso()"
+                  [class.bg-hueso]="p.n > paso()"
+                  [class.text-oliva]="p.n > paso()"
+                  [attr.aria-current]="p.n === paso() ? 'step' : null"
+                >
+                  @if (p.n < paso()) {
+                    <app-icono nombre="check" [tamano]="14" />
+                  } @else {
+                    {{ p.n }}
+                  }
+                </span>
+                <span
+                  class="whitespace-nowrap font-mono text-[0.62rem] font-bold uppercase tracking-[0.09em]"
+                  [class.text-oliva]="p.n > paso()"
+                  [class.text-tinta]="p.n <= paso()"
+                  >{{ p.etiqueta }}</span
+                >
+                @if (!ultimo) {
+                  <span
+                    class="mx-1 hidden h-px flex-1 lg:block"
+                    [class.bg-tinta]="p.n < paso()"
+                    [class.bg-tinta-20]="p.n >= paso()"
+                    aria-hidden="true"
+                  ></span>
+                }
+              </li>
+            }
+          </ol>
+        </div>
+
+        <!-- ===================== TARJETA DEL WIZARD ===================== -->
+        <section
+          class="rounded-[28px] border-2 border-tinta bg-hueso p-5 shadow-bruto sm:p-8"
+          [attr.aria-label]="'Reserva de cita, paso ' + paso() + ' de ' + totalPasos"
+        >
+          <p class="etiqueta text-oliva">{{ pasoInfo().etiqueta }}</p>
+          <h1
+            #tituloPaso
+            id="tituloPaso"
+            tabindex="-1"
+            class="mt-1 font-display text-[clamp(2.1rem,6.5vw,3rem)] uppercase leading-[0.94] outline-none"
+          >
+            {{ titulosPaso[paso()] }}
+          </h1>
+          <p class="mt-2 max-w-xl text-sm leading-relaxed text-oliva">
+            {{ subtitulosPaso[paso()] }}
+          </p>
+
+          @switch (paso()) {
+            <!-- ============ PASO 1: SERVICIO ============ -->
+            @case (1) {
+              @if (servicios().length > 0) {
+                <div class="mt-6 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-labelledby="tituloPaso">
+                  @for (s of servicios(); track s.id; let i = $index) {
+                    <label class="opcion p-4" [class.opcion-activa]="servicioId() === s.id">
+                      <input
+                        type="radio"
+                        name="servicio"
+                        class="sr-only"
+                        [checked]="servicioId() === s.id"
+                        (change)="seleccionarServicio(s.id)"
+                      />
+                      <span class="flex items-start gap-3">
+                        <span
+                          class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-tinta"
+                          [class.bg-tinta]="servicioId() === s.id"
+                          [class.text-lima]="servicioId() === s.id"
+                          [class.bg-papel]="servicioId() !== s.id"
+                          [class.text-tinta]="servicioId() !== s.id"
+                        >
+                          <app-icono [nombre]="iconoServicio(s, i)" [tamano]="22" />
+                        </span>
+                        <span class="min-w-0 flex-1">
+                          <span class="block font-display text-[1.5rem] uppercase leading-none">{{
+                            s.nombre
+                          }}</span>
+                          <span class="mt-1.5 block text-[0.82rem] leading-snug text-tinta/80">{{
+                            s.descripcion || 'Un servicio pensado para tu estilo.'
+                          }}</span>
+                        </span>
+                        <span
+                          class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-tinta"
+                          [class.bg-tinta]="servicioId() === s.id"
+                          [class.text-lima]="servicioId() === s.id"
+                          aria-hidden="true"
+                        >
+                          @if (servicioId() === s.id) {
+                            <app-icono nombre="check" [tamano]="13" />
+                          }
+                        </span>
+                      </span>
+                      <span
+                        class="mt-3.5 flex items-center justify-between gap-3 border-t-2 border-dashed border-tinta/25 pt-3"
+                      >
+                        <span class="font-display text-[1.7rem] leading-none">{{
+                          formatearSoles(s.precio)
+                        }}</span>
+                        <span
+                          class="inline-flex items-center gap-1.5 font-mono text-[0.68rem] font-bold uppercase tracking-[0.08em]"
+                        >
+                          <app-icono nombre="reloj" [tamano]="13" />
+                          {{ s.duracionMin }} min
+                        </span>
+                      </span>
+                    </label>
+                  }
+                </div>
+              } @else {
+                <p class="mt-6 rounded-2xl border-2 border-dashed border-tinta/30 p-5 text-sm text-oliva">
+                  No hay servicios activos en este momento.
+                  <a
+                    [href]="whatsappAyuda()"
+                    target="_blank"
+                    rel="noopener"
+                    class="font-semibold text-tinta underline underline-offset-4"
+                    >Escríbenos por WhatsApp</a
+                  >
+                  y te ayudamos a reservar.
+                </p>
+              }
+            }
+
+            <!-- ============ PASO 2: BARBERO ============ -->
+            @case (2) {
+              <p
+                class="mt-6 flex items-start gap-2 rounded-2xl border-[1.5px] border-tinta/15 bg-papel px-3.5 py-2.5 text-[0.82rem] leading-snug text-oliva"
+              >
+                <app-icono nombre="info" [tamano]="16" class="mt-0.5 text-tinta" />
+                <span>
+                  Solo ves barberos habilitados para
+                  <strong class="font-semibold text-tinta">{{ servicioSeleccionado()?.nombre }}</strong>.
+                  Tu cita siempre tiene un barbero asignado.
+                </span>
+              </p>
+
+              <div class="mt-4 grid gap-3" role="radiogroup" aria-labelledby="tituloPaso">
+                @for (b of barberosDisponibles(); track b.id; let i = $index) {
+                  <label class="opcion p-4" [class.opcion-activa]="barberoId() === b.id">
+                    <input
+                      type="radio"
+                      name="barbero"
+                      class="sr-only"
+                      [checked]="barberoId() === b.id"
+                      (change)="seleccionarBarbero(b.id)"
+                    />
+                    <span class="flex items-center gap-3.5 sm:gap-4">
+                      @if (b.fotoUrl) {
+                        <img
+                          [src]="b.fotoUrl"
+                          [alt]="'Foto de ' + b.nombre"
+                          class="h-16 w-16 shrink-0 rounded-2xl border-2 border-tinta object-cover"
+                        />
+                      } @else {
+                        <span
+                          class="monograma-b flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-tinta font-display text-[2.6rem] leading-none text-tinta"
+                          [attr.data-tono]="tonoBarbero(i)"
+                          aria-hidden="true"
+                          >{{ inicial(b.nombre) }}</span
+                        >
+                      }
+                      <span class="min-w-0 flex-1">
+                        <span class="block font-display text-[1.8rem] uppercase leading-none">{{
+                          b.nombre
+                        }}</span>
+                        <span class="mt-1.5 block text-[0.83rem] leading-snug text-tinta/80">
+                          Realiza {{ servicioSeleccionado()?.nombre }}
+                        </span>
+                      </span>
+                      <span
+                        class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-tinta"
+                        [class.bg-tinta]="barberoId() === b.id"
+                        [class.text-lima]="barberoId() === b.id"
+                        aria-hidden="true"
+                      >
+                        @if (barberoId() === b.id) {
+                          <app-icono nombre="check" [tamano]="14" />
+                        }
+                      </span>
+                    </span>
+                  </label>
+                } @empty {
+                  <p class="rounded-2xl border-2 border-dashed border-tinta/30 p-5 text-sm text-oliva">
+                    No hay barberos disponibles para este servicio ahora mismo.
+                    <a
+                      [href]="whatsappAyuda()"
+                      target="_blank"
+                      rel="noopener"
+                      class="font-semibold text-tinta underline underline-offset-4"
+                      >Escríbenos por WhatsApp</a
+                    >
+                    y lo coordinamos.
+                  </p>
+                }
+              </div>
+            }
+
+            <!-- ============ PASO 3: FECHA Y HORA ============ -->
+            @case (3) {
+              <div class="mt-6">
+                <p class="campo-label" id="etiqueta-fecha">
+                  Elige la fecha
+                  <span class="campo-opcional text-oliva">
+                    Próximos {{ negocio()?.horizonteDias ?? 30 }} días
+                  </span>
+                </p>
+                <div
+                  class="tira-dias mt-2 flex gap-2 overflow-x-auto pb-2"
+                  role="group"
+                  aria-labelledby="etiqueta-fecha"
+                >
+                  @for (d of dias(); track d.iso) {
+                    <button
+                      type="button"
+                      class="dia-btn flex min-h-[4.7rem] w-[4.6rem] shrink-0 flex-col items-center justify-center rounded-2xl border-2 border-tinta px-1 py-2 text-center"
+                      [class.dia-btn-activo]="fecha() === d.iso"
+                      [attr.aria-pressed]="fecha() === d.iso"
+                      [attr.aria-label]="etiquetaDia(d)"
+                      (click)="seleccionarFecha(d.iso)"
+                    >
+                      <span class="font-mono text-[0.58rem] font-bold uppercase tracking-[0.12em]">{{
+                        d.esHoy ? 'Hoy' : d.etiquetaDia.slice(0, 3)
+                      }}</span>
+                      <span class="font-display text-[1.7rem] leading-none">{{ d.diaNumero }}</span>
+                      <span class="font-mono text-[0.55rem] font-semibold uppercase tracking-[0.12em]">{{
+                        d.mesCorto
+                      }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <div class="mt-7">
+                <p class="campo-label" id="etiqueta-hora">
+                  Elige la hora
+                  <span class="campo-opcional text-oliva">{{ fechaLarga() }}</span>
+                </p>
+
+                @if (cargandoHoras()) {
+                  <div
+                    class="mt-2.5 flex items-center gap-2.5 rounded-2xl border-[1.5px] border-tinta/15 bg-papel px-4 py-4 text-sm text-oliva"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    <span class="cargando-spinner" aria-hidden="true"></span>
+                    Buscando horas disponibles…
+                  </div>
+                } @else if (errorHoras()) {
+                  <div class="alerta-caja alerta-caja-error mt-2.5" role="alert">
+                    <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+                    <div class="min-w-0">
+                      <p>{{ errorHoras() }}</p>
+                      <button type="button" class="btn-texto mt-1" (click)="reintentarHoras()">
+                        Reintentar
+                      </button>
+                    </div>
+                  </div>
+                } @else if (horas().length === 0) {
+                  <div
+                    class="mt-2.5 rounded-2xl border-2 border-dashed border-tinta/30 bg-papel px-4 py-5 text-sm leading-relaxed text-oliva"
+                    role="status"
+                  >
+                    <p class="font-semibold text-tinta">No hay horas disponibles para este día.</p>
+                    <p class="mt-1">Prueba con otra fecha u otro barbero.</p>
+                  </div>
+                } @else {
+                  <div
+                    class="mt-2.5 grid grid-cols-3 gap-2.5 sm:grid-cols-4"
+                    role="group"
+                    aria-labelledby="etiqueta-hora"
+                  >
+                    @for (h of horas(); track h) {
+                      <button
+                        type="button"
+                        class="slot-btn"
+                        [class.slot-btn-activo]="hora() === h"
+                        [attr.aria-pressed]="hora() === h"
+                        (click)="seleccionarHora(h)"
+                      >
+                        {{ h }}
+                      </button>
+                    }
+                  </div>
+
+                  <div
+                    class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[0.62rem] font-semibold uppercase tracking-[0.1em] text-oliva"
+                  >
+                    <span class="inline-flex items-center gap-2">
+                      <span class="legend-dot border-2 border-tinta bg-hueso" aria-hidden="true"></span>
+                      Disponible
+                    </span>
+                    <span>Hora de Lima (GMT-5)</span>
+                  </div>
+                }
+
+                @if (negocio(); as n) {
+                  <p class="mt-3 flex items-start gap-2 text-[0.82rem] leading-snug text-oliva">
+                    <app-icono nombre="info" [tamano]="15" class="mt-0.5 shrink-0" />
+                    <span>
+                      @if (fecha() === fechaHoy() && n.antelacionMinimaMin > 0) {
+                        Para hoy solo mostramos horas con al menos {{ n.antelacionMinimaMin }} minutos
+                        de anticipación. Inicios cada {{ n.granularidadMin }} min.
+                      } @else {
+                        Inicios cada {{ n.granularidadMin }} minutos; las horas ocupadas no se muestran.
+                      }
+                    </span>
+                  </p>
+                }
+              </div>
+            }
+
+            <!-- ============ PASO 4: DATOS ============ -->
+            @case (4) {
+              <div class="mt-6 grid gap-5">
+                <div class="campo">
+                  <label for="res-nombre" class="campo-label">Nombre y apellido</label>
+                  <input
+                    #inputNombre
+                    id="res-nombre"
+                    type="text"
+                    class="input"
+                    autocomplete="name"
+                    maxlength="120"
+                    placeholder="Ej. María García"
+                    [value]="nombre()"
+                    (input)="alCambiarNombre($event)"
+                    [attr.aria-invalid]="errorNombre() ? 'true' : null"
+                    [attr.aria-describedby]="errorNombre() ? 'err-nombre' : null"
+                  />
+                  @if (errorNombre()) {
+                    <p id="err-nombre" class="mensaje-error" role="alert">
+                      <app-icono nombre="alerta" [tamano]="15" class="mt-px" />
+                      Ingresa tu nombre para la reserva.
+                    </p>
+                  }
+                </div>
+
+                <div class="campo">
+                  <label for="res-celular" class="campo-label">
+                    Celular
+                    <span class="campo-opcional">9 dígitos</span>
+                  </label>
+                  <div class="celular-wrap" [class.celular-error]="errorCelular()">
+                    <span class="celular-prefijo" aria-hidden="true">+51</span>
+                    <input
+                      #inputCelular
+                      id="res-celular"
+                      type="tel"
+                      inputmode="numeric"
+                      autocomplete="tel-national"
+                      maxlength="9"
+                      placeholder="987 654 321"
+                      class="celular-input"
+                      [value]="celular()"
+                      (input)="alCambiarCelular($event)"
+                      [attr.aria-invalid]="errorCelular() ? 'true' : null"
+                      [attr.aria-describedby]="errorCelular() ? 'err-celular' : 'ayuda-celular'"
+                    />
+                  </div>
+                  @if (errorCelular()) {
+                    <p id="err-celular" class="mensaje-error" role="alert">
+                      <app-icono nombre="alerta" [tamano]="15" class="mt-px" />
+                      Ingresa tu celular de 9 dígitos que empiece con 9 (solo números).
+                    </p>
+                  } @else {
+                    <p id="ayuda-celular" class="ayuda">
+                      Lo usamos para identificar tu reserva y contactarte sobre esta cita.
+                    </p>
+                  }
+                </div>
+
+                <div>
+                  <label class="consentimiento" [class.consentimiento-error]="errorConsentimiento()">
+                    <input
+                      #inputConsent
+                      type="checkbox"
+                      class="sr-only"
+                      [checked]="consentimiento()"
+                      (change)="alCambiarConsentimiento($event)"
+                      [attr.aria-invalid]="errorConsentimiento() ? 'true' : null"
+                      [attr.aria-describedby]="errorConsentimiento() ? 'err-consent' : null"
+                    />
+                    <span class="consent-caja" aria-hidden="true">
+                      @if (consentimiento()) {
+                        <app-icono nombre="check" [tamano]="15" />
+                      }
+                    </span>
+                    <span class="text-[0.86rem] leading-snug text-tinta/85">
+                      Acepto que
+                      <strong class="font-semibold text-tinta">{{ negocio()?.nombre || 'la barbería' }}</strong>
+                      use mi nombre y celular para gestionar mi cita. Puedo retirar mi consentimiento
+                      cuando quiera.
+                    </span>
+                  </label>
+                  @if (errorConsentimiento()) {
+                    <p id="err-consent" class="mensaje-error mt-1.5" role="alert">
+                      <app-icono nombre="alerta" [tamano]="15" class="mt-px" />
+                      Necesitamos tu consentimiento para guardar la reserva.
+                    </p>
+                  }
+                </div>
+
+                <p
+                  class="flex items-start gap-2 rounded-2xl bg-lima-suave px-3.5 py-3 text-[0.82rem] leading-snug text-tinta"
+                >
+                  <app-icono nombre="info" [tamano]="16" class="mt-0.5 shrink-0" />
+                  <span>
+                    Sin cuentas ni contraseñas: solo usamos tus datos para esta reserva. El pago es en
+                    el local.
+                  </span>
+                </p>
+              </div>
+            }
+
+            <!-- ============ PASO 5: RESUMEN ============ -->
+            @case (5) {
+              <dl class="mt-6 overflow-hidden rounded-2xl border-2 border-tinta bg-white">
+                <div class="res-fila">
+                  <div class="min-w-0">
+                    <dt class="etiqueta-sm text-oliva">Servicio</dt>
+                    <dd class="mt-0.5 text-[0.95rem] font-semibold leading-snug">
+                      {{ servicioSeleccionado()?.nombre }}
+                      <span class="font-normal text-oliva">· {{ servicioSeleccionado()?.duracionMin }} min</span>
+                    </dd>
+                  </div>
+                  <div class="flex shrink-0 items-center gap-3">
+                    <span class="font-display text-2xl leading-none">{{
+                      formatearSoles(servicioSeleccionado()?.precio ?? 0)
+                    }}</span>
+                    <button type="button" class="res-cambiar" [disabled]="enviando()" (click)="irAPaso(1)">
+                      Cambiar<span class="sr-only"> servicio</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="res-fila">
+                  <div class="min-w-0">
+                    <dt class="etiqueta-sm text-oliva">Barbero</dt>
+                    <dd class="mt-0.5 text-[0.95rem] font-semibold leading-snug">
+                      {{ barberoSeleccionado()?.nombre }}
+                    </dd>
+                  </div>
+                  <button type="button" class="res-cambiar shrink-0" [disabled]="enviando()" (click)="irAPaso(2)">
+                    Cambiar<span class="sr-only"> barbero</span>
+                  </button>
+                </div>
+
+                <div class="res-fila">
+                  <div class="min-w-0">
+                    <dt class="etiqueta-sm text-oliva">Fecha y hora</dt>
+                    <dd class="mt-0.5 text-[0.95rem] font-semibold leading-snug">
+                      {{ fechaLarga() }} · {{ hora() }} h
+                    </dd>
+                  </div>
+                  <button type="button" class="res-cambiar shrink-0" [disabled]="enviando()" (click)="irAPaso(3)">
+                    Cambiar<span class="sr-only"> fecha y hora</span>
+                  </button>
+                </div>
+
+                <div class="res-fila">
+                  <div class="min-w-0">
+                    <dt class="etiqueta-sm text-oliva">Tus datos</dt>
+                    <dd class="mt-0.5 text-[0.95rem] font-semibold leading-snug">
+                      {{ nombre().trim() }}
+                      <span class="font-normal text-oliva">· +51 {{ celular() }}</span>
+                    </dd>
+                  </div>
+                  <button type="button" class="res-cambiar shrink-0" [disabled]="enviando()" (click)="irAPaso(4)">
+                    Cambiar<span class="sr-only"> datos</span>
+                  </button>
+                </div>
+
+                <div class="flex items-center justify-between gap-4 bg-tinta px-4 py-3 text-papel sm:px-5">
+                  <dt class="etiqueta text-lima">Total en el local</dt>
+                  <dd class="font-display text-2xl leading-none">
+                    {{ formatearSoles(servicioSeleccionado()?.precio ?? 0) }}
+                  </dd>
+                </div>
+              </dl>
+
+              @if (negocio(); as n) {
+                <div class="mt-4 flex items-start gap-3 rounded-2xl border-2 border-tinta bg-hueso px-4 py-3.5">
+                  <span
+                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-tinta bg-lima"
+                  >
+                    <app-icono nombre="ubicacion" [tamano]="20" />
+                  </span>
+                  <div>
+                    <p class="font-semibold leading-tight">{{ n.direccion }}</p>
+                    <p class="mt-0.5 text-[0.82rem] leading-snug text-oliva">
+                      Llega 5 minutos antes. Incluye bebida de cortesía.
+                    </p>
+                  </div>
+                </div>
+              }
+
+              @if (errorReserva()) {
+                <div
+                  #alertaReserva
+                  tabindex="-1"
+                  class="alerta-caja alerta-caja-error mt-4 outline-none"
+                  role="alert"
+                >
+                  <app-icono nombre="alerta" [tamano]="18" class="mt-0.5 shrink-0" />
+                  <div class="min-w-0">
+                    <p>{{ errorReserva() }}</p>
+                    @if (codigoErrorReserva() === 'HORARIO_NO_DISPONIBLE') {
+                      <button type="button" class="btn-texto mt-1.5" (click)="elegirOtraHora()">
+                        Elegir otra hora
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+
+              <p class="mt-4 flex items-start gap-2 text-[0.84rem] leading-relaxed text-oliva">
+                <app-icono nombre="info" [tamano]="16" class="mt-0.5 shrink-0" />
+                <span>
+                  Al confirmar, tu cita queda
+                  <strong class="font-semibold text-tinta">pendiente de confirmación</strong>. El negocio
+                  la confirmará desde su panel; guarda tu enlace de gestión para reprogramar o cancelar.
+                </span>
+              </p>
+            }
+          }
+
+          <!-- ===================== NAVEGACIÓN DEL WIZARD ===================== -->
+          <div
+            class="mt-7 flex flex-col-reverse gap-3 border-t-2 border-dashed border-tinta/15 pt-5 sm:flex-row sm:items-center sm:justify-between"
+          >
+            @if (paso() === 1) {
+              <a [routerLink]="['/b', slug()]" class="btn btn-linea">
+                <app-icono nombre="flecha-izquierda" [tamano]="18" />
+                Volver al inicio
+              </a>
+            } @else {
+              <button type="button" class="btn btn-linea" [disabled]="enviando()" (click)="retroceder()">
+                <app-icono nombre="flecha-izquierda" [tamano]="18" />
+                Volver
+              </button>
+            }
+
+            @if (paso() < 5) {
+              <button type="button" class="btn btn-lima" [disabled]="!puedeContinuar()" (click)="avanzar()">
+                {{ textoContinuar() }}
+                <app-icono nombre="flecha-derecha" [tamano]="18" />
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="btn btn-lima btn-lg"
+                [disabled]="enviando() || !puedeContinuar()"
+                (click)="confirmarReserva()"
+              >
+                @if (enviando()) {
+                  <span class="cargando-spinner" aria-hidden="true"></span>
+                  Confirmando reserva…
+                } @else {
+                  <app-icono nombre="check" [tamano]="20" />
+                  Confirmar reserva
+                }
+              </button>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  </main>
+
+  <footer
+    class="border-t border-tinta/10 py-6 text-center font-mono text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-oliva"
+  >
+    @if (negocio(); as n) {
+      {{ n.nombre }} · {{ n.direccion }}
+    } @else {
+      Reserva de cita · Barbería
+    }
+  </footer>
+</div>

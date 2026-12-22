@@ -1,0 +1,263 @@
+:host {
+  display: block;
+}
+
+/* ------------------------------- Tabs ------------------------------- */
+
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 3rem;
+  margin-bottom: -2px;
+  padding: 0 0.7rem;
+  border: 2px solid transparent;
+  border-bottom: 0;
+  border-radius: 1rem 1rem 0 0;
+  background: transparent;
+  color: var(--color-oliva);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+@media (min-width: 640px) {
+  .tab-btn {
+    gap: 0.55rem;
+    padding: 0 1rem;
+    font-size: 1.18rem;
+  }
+}
+
+.tab-btn:hover {
+  color: var(--color-tinta);
+}
+
+.tab-btn-activa,
+.tab-btn-activa:hover {
+  border-color: var(--color-tinta);
+  background: var(--color-lima);
+  color: var(--color-tinta);
+}
+
+.tab-contador {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.55rem;
+  height: 1.45rem;
+  padding: 0 0.35rem;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* ---------------------------- Servicios ---------------------------- */
+
+.servicio-fila {
+  transition: background-color 0.2s ease;
+}
+
+.servicio-inactivo {
+  background: #ede8dc;
+}
+
+.servicio-inactivo h2 {
+  color: var(--color-oliva);
+}
+
+.interruptor-texto {
+  min-width: 3.3rem;
+  text-align: left;
+}
+
+/* ------------------------------ Equipo ------------------------------ */
+
+.barbero-inactivo {
+  background: #ede8dc;
+}
+
+.barbero-inactivo h2 {
+  color: var(--color-oliva);
+}
+
+.monograma-s[data-tono='lima'] {
+  background: var(--color-lima);
+}
+
+.monograma-s[data-tono='ambar'] {
+  background: var(--color-ambar);
+}
+
+.monograma-s[data-tono='papel'] {
+  background: var(--color-papel);
+}
+
+/* ------------------------- Formulario (modal) ------------------------ */
+
+.check-opcion {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 2px solid var(--color-tinta);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-tinta);
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.check-opcion:has(input:checked) {
+  background: var(--color-lima);
+}
+
+.check-opcion:has(input:focus-visible) {
+  outline: 3px solid var(--color-tinta);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--color-lima);
+}
+
+.check-opcion input {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--color-tinta);
+}
+
+/* -------------------------- CTA de horarios -------------------------- */
+
+.cta-horarios {
+  box-shadow: 5px 5px 0 0 var(--color-lima);
+}
+
+/* ------------------------- Estados y avisos ------------------------- */
+
+.chip-categoria {
+  background: var(--color-ambar);
+}
+
+.interruptor:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.foto-barbero {
+  background: var(--color-papel);
+}
+
+.alerta-panel {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 1rem 1.1rem;
+  border: 2px solid var(--color-ladrillo);
+  border-radius: 1.25rem;
+  background: #fff2ec;
+  color: #7a1f0a;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.alerta-form {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.8rem 0.95rem;
+  border: 2px solid var(--color-ladrillo);
+  border-radius: 1rem;
+  background: #fff2ec;
+  color: #7a1f0a;
+  font-size: 0.88rem;
+  font-weight: 620;
+  line-height: 1.4;
+}
+
+.nota-horario {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.8rem 1rem;
+  border: 2px dashed color-mix(in srgb, var(--color-tinta) 38%, transparent);
+  border-radius: 1.1rem;
+  background: var(--color-hueso);
+  color: var(--color-oliva);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.cargando-spinner {
+  display: inline-block;
+  width: 1.1rem;
+  height: 1.1rem;
+  flex-shrink: 0;
+  border: 2px solid color-mix(in srgb, var(--color-tinta) 22%, transparent);
+  border-top-color: var(--color-tinta);
+  border-radius: 999px;
+  animation: servicios-girar 0.7s linear infinite;
+}
+
+@keyframes servicios-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ------------------------- Campo contraseña ------------------------- */
+
+.campo-clave {
+  position: relative;
+}
+
+.campo-clave-input {
+  padding-right: 6.2rem;
+}
+
+.ver-clave {
+  position: absolute;
+  top: 50%;
+  right: 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-tinta);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transform: translateY(-50%);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.ver-clave:hover {
+  background: var(--color-lima);
+}
+
+.ver-clave:focus-visible {
+  outline: 3px solid var(--color-tinta);
+  outline-offset: 2px;
+}

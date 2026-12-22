@@ -1,0 +1,328 @@
+<div
+  class="tarjeta-pagina relative min-h-dvh overflow-x-clip text-tinta"
+  [style.--tarjeta-fondo]="paleta().fondoPagina"
+>
+  <div class="tarjeta-patron pointer-events-none absolute inset-0" aria-hidden="true"></div>
+
+  <!-- ===================== HEADER ===================== -->
+  <header class="relative z-10">
+    <div class="contenedor flex h-16 items-center justify-between gap-3">
+      <a
+        [routerLink]="['/b', slug()]"
+        class="inline-flex min-h-11 items-center gap-2.5 py-1 text-tinta"
+        [attr.aria-label]="(negocio()?.nombre ?? 'Barbería') + ', volver al inicio'"
+      >
+        @if (negocio(); as n) {
+          @if (n.logoUrl) {
+            <img [src]="n.logoUrl" [alt]="n.nombre" class="h-10 max-w-[9rem] object-contain" />
+          } @else {
+            <span
+              class="flex h-9 w-9 items-center justify-center rounded-full border-2 border-tinta font-display text-[1.3rem] leading-none"
+              [style.background]="paleta().base"
+              [style.color]="paleta().texto"
+              aria-hidden="true"
+              >{{ marca().principal.charAt(0) }}</span
+            >
+            <span class="flex items-baseline gap-2">
+              <span class="font-display text-[1.55rem] leading-none tracking-[0.02em]">{{
+                marca().principal
+              }}</span>
+              @if (marca().secundaria) {
+                <span
+                  class="hidden font-mono text-[0.5rem] leading-[1.15] font-bold tracking-[0.18em] text-tinta/70 sm:inline"
+                  >{{ marca().secundaria }}</span
+                >
+              }
+            </span>
+          }
+        } @else {
+          <span class="font-display text-[1.55rem] leading-none tracking-[0.02em]">BARBERÍA</span>
+        }
+      </a>
+      <a [routerLink]="['/b', slug()]" class="btn btn-linea btn-sm bg-hueso/60">
+        <app-icono nombre="inicio" [tamano]="16" />
+        Inicio
+      </a>
+    </div>
+  </header>
+
+  <main id="contenido" class="contenedor relative z-10 pt-2 pb-20 sm:pt-5">
+    @if (cargando()) {
+      <!-- ===================== CARGANDO ===================== -->
+      <div
+        class="mx-auto mt-10 flex max-w-md flex-col items-center gap-3 rounded-[26px] border-2 border-tinta bg-hueso px-6 py-10 text-center shadow-bruto"
+        role="status"
+        aria-live="polite"
+      >
+        <span class="cargando-spinner" aria-hidden="true"></span>
+        <p class="etiqueta text-oliva">Cargando tu tarjeta…</p>
+      </div>
+    } @else if (noEncontrado()) {
+      <!-- ===================== ENLACE NO VÁLIDO ===================== -->
+      <section
+        class="mx-auto mt-6 max-w-lg rounded-[28px] border-2 border-tinta bg-hueso p-6 shadow-bruto sm:p-8"
+        aria-labelledby="enlace-titulo"
+      >
+        <span
+          class="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-tinta bg-ambar"
+          aria-hidden="true"
+        >
+          <app-icono nombre="enlace" [tamano]="26" />
+        </span>
+        <p class="etiqueta mt-4 text-oliva">Tarjeta de fidelidad</p>
+        <h1 id="enlace-titulo" class="mt-1 font-display text-[2.5rem] leading-[0.92] uppercase">
+          Enlace no válido
+        </h1>
+        <p class="mt-3 text-[0.95rem] leading-relaxed text-oliva">
+          Este enlace ya no está activo o fue reemplazado por uno nuevo. Por seguridad no mostramos
+          datos de ninguna tarjeta desde aquí.
+        </p>
+
+        <div class="mt-5 rounded-2xl border-2 border-tinta bg-ambar px-4 py-3.5">
+          <h2 class="font-display text-[1.5rem] leading-none uppercase">¿Perdiste tu tarjeta?</h2>
+          <p class="mt-1.5 text-sm leading-relaxed font-medium text-tinta">
+            Pídele al negocio que te comparta tu enlace personal, o crea tu tarjeta si aún no la
+            tienes.
+          </p>
+        </div>
+
+        <div class="mt-5 flex flex-col gap-2.5">
+          <a [routerLink]="['/b', slug(), 'tarjeta']" class="btn btn-tinta w-full">
+            <app-icono nombre="tarjeta" [tamano]="18" />
+            Quiero mi tarjeta
+          </a>
+          @if (negocio(); as n) {
+            <a
+              [href]="whatsappPerdida()"
+              target="_blank"
+              rel="noopener"
+              class="btn btn-lima w-full"
+              [attr.aria-label]="'Escribir a ' + n.nombre + ' por WhatsApp'"
+            >
+              <app-icono nombre="whatsapp" [tamano]="18" />
+              Escribir por WhatsApp
+            </a>
+          }
+          <a [routerLink]="['/b', slug()]" class="btn btn-linea w-full">Volver al inicio</a>
+        </div>
+      </section>
+    } @else if (errorCarga(); as mensaje) {
+      <!-- ===================== ERROR DE CARGA ===================== -->
+      <section
+        class="mx-auto mt-6 max-w-lg rounded-[28px] border-2 border-tinta bg-hueso p-6 shadow-bruto sm:p-8"
+        aria-labelledby="error-tarjeta-titulo"
+      >
+        <span
+          class="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-tinta bg-naranja"
+          aria-hidden="true"
+        >
+          <app-icono nombre="alerta" [tamano]="26" />
+        </span>
+        <h1 id="error-tarjeta-titulo" class="mt-4 font-display text-[2.4rem] leading-[0.92] uppercase">
+          No pudimos cargar tu tarjeta
+        </h1>
+        <p class="mt-3 text-sm leading-relaxed text-oliva" role="alert">{{ mensaje }}</p>
+        <div class="mt-6 flex flex-col gap-2.5 sm:flex-row">
+          <button type="button" class="btn btn-tinta" (click)="reintentar()">
+            <app-icono nombre="reiniciar" [tamano]="18" />
+            Reintentar
+          </button>
+          <a [routerLink]="['/b', slug()]" class="btn btn-linea">Volver al inicio</a>
+        </div>
+      </section>
+    } @else if (tarjeta(); as t) {
+      <!-- ===================== MI TARJETA ===================== -->
+      <h1 class="sr-only">Mi tarjeta de fidelidad — {{ t.clienteNombre }}</h1>
+
+      <div class="mx-auto flex w-full max-w-[26.5rem] flex-col gap-4">
+        <p class="etiqueta text-center text-tinta/75">
+          Tu tarjeta vive aquí · Sin apps ni contraseñas
+        </p>
+
+        @if (!t.programaActivo) {
+          <div class="alerta-caja alerta-caja-aviso" role="status">
+            <app-icono nombre="reloj" [tamano]="18" class="mt-0.5 shrink-0" />
+            <span>
+              <strong class="font-bold">El programa de fidelidad está en pausa.</strong> Tus sellos se
+              conservan; no se suman sellos nuevos por ahora.
+            </span>
+          </div>
+        }
+
+        <!-- ===================== TARJETA ===================== -->
+        <app-tarjeta-fidelidad
+          [nombreNegocio]="t.negocio.nombre"
+          [logoUrl]="t.negocio.logoUrl"
+          [colorMarca]="t.negocio.colorMarca"
+          [tarjetaNombre]="t.tarjetaNombre"
+          [clienteNombre]="t.clienteNombre"
+          [sellos]="t.sellosActuales"
+          [requeridos]="t.sellosRequeridos"
+          [premio]="t.premio"
+          [programaActivo]="t.programaActivo"
+          [codigo]="t.tarjetaCodigo"
+          [urlQr]="urlQr()"
+          [animar]="animar()"
+        />
+
+        <button
+          type="button"
+          class="btn btn-tinta btn-lg w-full"
+          [disabled]="!t.programaActivo"
+          (click)="abrirMostrador()"
+        >
+          <app-icono nombre="qr" [tamano]="20" />
+          Mostrar en mostrador
+        </button>
+
+        <!-- ===================== PRÓXIMA CITA ===================== -->
+        <section
+          class="rounded-[24px] border-2 border-tinta bg-hueso p-5 shadow-[4px_4px_0_0_#0b0c0a]"
+          aria-labelledby="titulo-proxima"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="titulo-proxima" class="etiqueta text-tinta">Próxima cita</h2>
+            @if (proximaCita()) {
+              <span
+                class="estado-chip"
+                [class.estado-chip-confirmada]="proximaCita()!.estado === 'CONFIRMADA'"
+                [class.estado-chip-pendiente]="proximaCita()!.estado === 'PENDIENTE'"
+              >
+                @if (proximaCita()!.estado === 'CONFIRMADA') {
+                  <span class="punto-vivo" aria-hidden="true"></span>
+                }
+                {{ etiquetaEstadoProxima() }}
+              </span>
+            }
+          </div>
+
+          @if (proximaCita(); as cita) {
+            <div class="mt-4 flex items-center gap-4">
+              <div
+                class="flex h-[4.4rem] w-[4.4rem] shrink-0 flex-col items-center justify-center rounded-2xl border-2 border-tinta bg-tinta text-papel"
+                aria-hidden="true"
+              >
+                <span class="font-mono text-[0.56rem] font-bold tracking-[0.14em] text-lima uppercase">{{
+                  mesProxima()
+                }}</span>
+                <span class="font-display text-[2rem] leading-none">{{ diaProxima() }}</span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="font-display text-[1.65rem] leading-none uppercase break-words">
+                  {{ cita.servicioNombre }}
+                </p>
+                <p class="mt-1.5 text-[0.86rem] font-medium text-oliva">
+                  {{ fechaProxima() }} · {{ horaProxima() }}–{{ finProxima() }} h
+                </p>
+                <p class="mt-0.5 text-[0.86rem] font-medium text-oliva">
+                  Con {{ cita.barberoNombre }}
+                </p>
+              </div>
+            </div>
+            <a
+              [routerLink]="urlGestion(cita)"
+              class="btn btn-linea btn-sm mt-4 min-h-11 w-full"
+            >
+              <app-icono nombre="calendario" [tamano]="16" />
+              Gestionar cita
+            </a>
+          } @else {
+            <p class="mt-3 text-sm leading-relaxed text-oliva">
+              No tienes citas próximas. Reserva cuando quieras: tu próxima visita también suma un
+              sello.
+            </p>
+          }
+        </section>
+
+        <a [routerLink]="['/b', slug(), 'reservar']" class="btn btn-linea w-full bg-hueso/50">
+          <app-icono nombre="calendario" [tamano]="18" />
+          Reservar otra cita
+        </a>
+
+        <!-- ===================== ACCIONES SECUNDARIAS ===================== -->
+        <div class="flex flex-col items-center gap-0.5 pt-1">
+          <button type="button" class="btn-texto text-tinta" (click)="compartir()">
+            <app-icono nombre="enlace" [tamano]="15" />
+            Compartir tarjeta
+          </button>
+          <p class="px-4 text-center text-[0.74rem] leading-snug text-tinta/70">
+            Es un enlace personal: quien lo abra verá tu tarjeta.
+          </p>
+          <button type="button" class="btn-texto text-tinta/75" (click)="olvidarDispositivo()">
+            ¿No eres tú? Olvidar este dispositivo
+          </button>
+        </div>
+
+        @if (negocio(); as n) {
+          <p class="text-center text-[0.78rem] text-tinta/70">
+            ¿Dudas? Escríbele a
+            <a
+              [href]="whatsappNegocio()"
+              target="_blank"
+              rel="noopener"
+              class="inline-flex min-h-11 items-center font-semibold text-tinta underline underline-offset-4"
+              >{{ n.nombre }} por WhatsApp</a
+            >
+          </p>
+        }
+      </div>
+    }
+  </main>
+
+  <!-- ===================== OVERLAY: MOSTRAR EN MOSTRADOR ===================== -->
+  <dialog
+    #dlgMostrador
+    class="mostrador"
+    (close)="alCerrarMostrador()"
+    (click)="cerrarMostradorSiFondo($event)"
+    aria-labelledby="titulo-mostrador"
+  >
+    @if (tarjeta(); as t) {
+      <div class="mostrador-fondo">
+        <div class="mostrador-barra">
+          <div class="flex items-center gap-2 text-tinta">
+            <span class="font-display text-[1.45rem] leading-none">{{ marca().principal }}</span>
+            <span
+              class="rounded-full border-[1.5px] border-tinta px-2 py-0.5 font-mono text-[0.54rem] font-bold tracking-[0.14em] uppercase"
+              >Mostrador</span
+            >
+          </div>
+          <button
+            #btnSalirMostrador
+            type="button"
+            class="btn btn-tinta btn-sm min-h-11"
+            (click)="cerrarMostrador()"
+            autofocus
+          >
+            <app-icono nombre="cerrar" [tamano]="16" />
+            Salir
+          </button>
+        </div>
+
+        <h2 id="titulo-mostrador" class="sr-only">
+          Tarjeta de fidelidad de {{ t.clienteNombre }} para mostrar en el mostrador
+        </h2>
+
+        <div class="mostrador-cuerpo">
+          <div class="w-full max-w-[27.5rem]">
+            <app-tarjeta-fidelidad
+              modo="mostrador"
+              [nombreNegocio]="t.negocio.nombre"
+              [logoUrl]="t.negocio.logoUrl"
+              [colorMarca]="t.negocio.colorMarca"
+              [tarjetaNombre]="t.tarjetaNombre"
+              [clienteNombre]="t.clienteNombre"
+              [sellos]="t.sellosActuales"
+              [requeridos]="t.sellosRequeridos"
+              [premio]="t.premio"
+              [programaActivo]="t.programaActivo"
+              [codigo]="t.tarjetaCodigo"
+              [urlQr]="urlQr()"
+            />
+          </div>
+          <p class="mostrador-ayuda">Muestra esta pantalla al barbero para sumar tu sello</p>
+        </div>
+      </div>
+    }
+  </dialog>
+</div>

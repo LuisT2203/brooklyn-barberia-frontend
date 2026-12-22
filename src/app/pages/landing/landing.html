@@ -1,0 +1,853 @@
+<div class="landing min-h-dvh bg-tinta" [style.--marca]="negocio()?.colorMarca || null">
+  @if (cargando()) {
+    <!-- ===================== CARGANDO ===================== -->
+    <div
+      class="zona-oscura flex min-h-dvh flex-col items-center justify-center gap-4 bg-tinta px-6 text-center text-papel"
+      role="status"
+      aria-live="polite"
+    >
+      <span
+        class="h-11 w-11 animate-spin rounded-full border-4 border-lima border-t-transparent"
+        aria-hidden="true"
+      ></span>
+      <p class="etiqueta text-salvia">Cargando la barbería…</p>
+    </div>
+  } @else if (error()) {
+    <!-- ===================== ERROR ===================== -->
+    <div
+      class="zona-oscura grano relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-tinta px-5 text-center text-papel"
+    >
+      <div class="patron-puntos-claro pointer-events-none absolute inset-0 opacity-30" aria-hidden="true"></div>
+      <div class="relative z-10 max-w-md">
+        <p class="etiqueta text-lima">Barbería</p>
+        <h1 class="mt-2 font-display text-[clamp(2.6rem,9vw,4rem)] uppercase leading-[0.92]">
+          No pudimos abrir esta página
+        </h1>
+        <p class="mt-4 text-[0.95rem] leading-relaxed text-salvia" role="alert">{{ error() }}</p>
+        <div class="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+          <button type="button" class="btn btn-lima" (click)="reintentar()">
+            <app-icono nombre="reiniciar" [tamano]="18" />
+            Reintentar
+          </button>
+          <a routerLink="/" class="btn btn-linea btn-sobre-oscuro">Volver al inicio</a>
+        </div>
+      </div>
+    </div>
+  } @else if (negocio(); as negocio) {
+    <!-- ===================== HEADER ===================== -->
+    <header class="zona-oscura sticky top-0 z-50 border-b border-white/10 bg-tinta/92 backdrop-blur-md">
+      <div class="contenedor flex h-16 items-center justify-between gap-4">
+        <a
+          [routerLink]="['/b', slug()]"
+          class="inline-flex min-h-11 items-end gap-2 py-1 text-papel"
+          [attr.aria-label]="negocio.nombre + ', ir al inicio'"
+        >
+          @if (negocio.logoUrl) {
+            <img [src]="negocio.logoUrl" [alt]="negocio.nombre" class="h-10 max-w-[10rem] object-contain" />
+          } @else {
+            <span class="font-display text-[1.7rem] leading-none tracking-[0.02em]">{{ marca().principal }}</span>
+            @if (marca().secundaria) {
+              <span
+                class="mb-0.5 font-mono text-[0.5rem] font-bold leading-[1.15] tracking-[0.18em]"
+                [style.color]="'var(--marca)'"
+                >{{ marca().secundaria }}</span
+              >
+            }
+          }
+        </a>
+
+        <nav class="hidden items-center gap-6 lg:flex" aria-label="Secciones de la página">
+          <a class="nav-link" [routerLink]="['/b', slug()]" fragment="servicios">Servicios</a>
+          <a class="nav-link" [routerLink]="['/b', slug()]" fragment="equipo">Equipo</a>
+          <a class="nav-link" [routerLink]="['/b', slug()]" fragment="horario">Horario</a>
+          <a class="nav-link" [routerLink]="['/b', slug()]" fragment="fidelidad">Fidelidad</a>
+          <a class="nav-link" [routerLink]="['/b', slug(), 'tarjeta']">Mi tarjeta</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <a
+            [href]="whatsappReserva()"
+            target="_blank"
+            rel="noopener"
+            class="btn btn-linea btn-icono text-papel hover:text-lima lg:hidden"
+            aria-label="Escribir por WhatsApp"
+          >
+            <app-icono nombre="whatsapp" [tamano]="20" />
+          </a>
+          @if (!pausada()) {
+            <a [routerLink]="['/b', slug(), 'reservar']" class="btn btn-lima btn-sm hidden lg:inline-flex">
+              Reservar mi cita
+              <app-icono nombre="flecha-derecha" [tamano]="16" />
+            </a>
+          } @else {
+            <span
+              class="btn btn-linea btn-sm hidden cursor-not-allowed text-salvia opacity-70 lg:inline-flex"
+              aria-disabled="true"
+            >
+              Reservas pausadas
+            </span>
+          }
+        </div>
+      </div>
+    </header>
+
+    @if (pausada()) {
+      <div class="border-b-2 border-tinta bg-ambar text-tinta" role="status">
+        <div class="contenedor flex flex-col gap-2.5 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <p class="flex items-start gap-2 text-sm font-semibold leading-snug">
+            <app-icono nombre="alerta" [tamano]="18" class="mt-0.5 shrink-0" />
+            <span>
+              <strong class="font-bold">Reservas en línea pausadas.</strong> Escríbenos por WhatsApp y te
+              ayudamos a agendar tu cita.
+            </span>
+          </p>
+          <a
+            [href]="whatsappConsulta()"
+            target="_blank"
+            rel="noopener"
+            class="btn btn-tinta btn-sm shrink-0 self-start sm:self-auto"
+          >
+            <app-icono nombre="whatsapp" [tamano]="16" />
+            Escribir por WhatsApp
+          </a>
+        </div>
+      </div>
+    }
+
+    <main id="contenido">
+      <!-- ===================== HERO ===================== -->
+      <section
+        class="hero zona-oscura grano relative isolate overflow-hidden bg-tinta"
+        aria-labelledby="hero-titulo"
+      >
+        <div
+          class="patron-puntos-claro pointer-events-none absolute inset-0 opacity-35"
+          aria-hidden="true"
+        ></div>
+
+        <div class="hero-inner relative z-10 pt-8 pb-48 sm:pt-10 sm:pb-56 lg:pt-10 lg:pb-64">
+          <div class="anim-subir flex items-center justify-between gap-4">
+            <p class="etiqueta max-w-[78%] text-lima">
+              <span aria-hidden="true">✦</span> {{ negocio.direccion }}
+            </p>
+            <p class="etiqueta hidden shrink-0 text-salvia sm:block">Lima, Perú · GMT-5</p>
+          </div>
+
+          <h1 class="anim-subir mt-3 sm:mt-4" style="animation-delay: 70ms">
+            <span class="sr-only">{{ negocio.nombre }} — reserva tu cita en línea</span>
+            <span
+              aria-hidden="true"
+              class="hero-wordmark block whitespace-nowrap text-center font-display uppercase text-papel"
+              >{{ marca().principal }}</span
+            >
+          </h1>
+
+          <div
+            class="anim-subir mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 sm:mt-5"
+            style="animation-delay: 120ms"
+          >
+            <span class="chip chip-ambar tracking-[0.16em]">{{ marca().secundaria || 'Barbería' }}</span>
+            <span class="hidden h-px flex-1 bg-white/15 sm:block" aria-hidden="true"></span>
+            <span class="etiqueta text-salvia">{{ direccion().resto || negocio.direccion }}</span>
+          </div>
+
+          <div class="mt-8 grid gap-8 lg:mt-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-end lg:gap-12">
+            <div class="anim-subir" style="animation-delay: 180ms">
+              <p class="font-display text-[clamp(2.15rem,5.4vw,3.7rem)] uppercase leading-[0.92] text-papel">
+                Corte de barrio,<br /><span class="text-lima">actitud 2.0.</span>
+              </p>
+              <p class="mt-4 max-w-xl text-[0.98rem] leading-relaxed text-salvia sm:text-[1.05rem]">
+                Reserva tu hora en menos de un minuto, elige a tu barbero y llega directo a la silla.
+                Sin aplicaciones ni cuentas: solo tu estilo y una bebida de cortesía.
+              </p>
+
+              <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                @if (!pausada()) {
+                  <a [routerLink]="['/b', slug(), 'reservar']" class="btn btn-lima btn-lg w-full sm:w-auto">
+                    Reservar mi cita
+                    <app-icono nombre="flecha-derecha" [tamano]="20" />
+                  </a>
+                } @else {
+                  <span
+                    class="btn btn-lima btn-lg w-full cursor-not-allowed opacity-50 sm:w-auto"
+                    aria-disabled="true"
+                  >
+                    Reservas en línea pausadas
+                  </span>
+                }
+                <a
+                  [href]="whatsappReserva()"
+                  target="_blank"
+                  rel="noopener"
+                  class="btn btn-linea btn-lg w-full text-papel hover:text-lima sm:w-auto"
+                >
+                  <app-icono nombre="whatsapp" [tamano]="20" />
+                  Escribir por WhatsApp
+                </a>
+              </div>
+
+              <div
+                class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[0.66rem] font-semibold uppercase tracking-[0.12em] text-salvia"
+              >
+                <span>Sin apps ni cuentas</span>
+                <span class="text-lima" aria-hidden="true">✦</span>
+                <span>El negocio confirma tu cita</span>
+                @if (telUrl(); as tel) {
+                  <span class="text-lima" aria-hidden="true">✦</span>
+                  <a
+                    [href]="tel"
+                    class="inline-flex min-h-11 items-center gap-1.5 text-papel underline decoration-lima/70 underline-offset-4 transition-colors hover:text-lima"
+                  >
+                    <app-icono nombre="telefono" [tamano]="14" />
+                    Llamar {{ telefonoVisible() }}
+                  </a>
+                }
+              </div>
+            </div>
+
+            <!-- Pase de cortesía (badge de bebida) -->
+            <aside
+              class="anim-subir mx-auto w-full max-w-[26rem] lg:mx-0 lg:justify-self-end"
+              style="animation-delay: 260ms"
+              aria-label="Beneficio: bebida de cortesía en tu visita"
+            >
+              <div
+                class="ticket-bebida relative flex overflow-hidden rounded-[26px] border-2 border-tinta bg-ambar text-tinta shadow-[7px_7px_0_0_#c8ff3d]"
+              >
+                <div class="patron-rayas-lima w-4 shrink-0 border-r-2 border-tinta" aria-hidden="true"></div>
+                <div class="flex-1 p-5 sm:p-6">
+                  <div class="flex items-center justify-between gap-3">
+                    <span class="etiqueta text-tinta/80">Pase de cortesía</span>
+                    <span class="etiqueta rounded-full border-[1.5px] border-tinta px-2.5 py-0.5">N.º 2.0</span>
+                  </div>
+                  <div class="mt-4 flex items-center gap-4">
+                    <span
+                      class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-tinta bg-tinta text-lima"
+                    >
+                      <app-icono nombre="bebida" [tamano]="30" />
+                    </span>
+                    <p class="font-display text-[2.05rem] uppercase leading-[0.9] sm:text-[2.35rem]">
+                      Bebida de<br />cortesía
+                    </p>
+                  </div>
+                  <p class="mt-3 text-sm font-medium leading-snug text-tinta/85">
+                    En tu visita. Porque un buen corte se disfruta sin prisa.
+                  </p>
+                  <div
+                    class="mt-4 flex items-center justify-between gap-3 border-t-2 border-dashed border-tinta/50 pt-3"
+                  >
+                    <span class="font-mono text-[0.6rem] font-bold uppercase tracking-[0.13em]">
+                      Válido con tu cita · {{ negocio.nombre }}
+                    </span>
+                    <span class="font-display text-2xl leading-none" aria-hidden="true">✦</span>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <!-- Escena: luna + skyline -->
+        <div class="hero-escena pointer-events-none absolute inset-x-0 bottom-0 z-[2]" aria-hidden="true">
+          <div class="hero-luna"></div>
+          <app-skyline class="relative z-[1] h-full w-full" />
+        </div>
+      </section>
+
+      <!-- ===================== MARQUESINA ===================== -->
+      <div class="marquesina border-y-2 border-tinta bg-lima text-tinta" aria-hidden="true">
+        <div class="marquesina-pista">
+          @for (item of marquesina(); track $index) {
+            <span
+              class="flex items-center gap-5 whitespace-nowrap px-2.5 py-3 font-display text-[1.3rem] uppercase leading-none sm:text-[1.6rem]"
+            >
+              {{ item }}
+              <span class="text-[1rem] text-tinta/70">✦</span>
+            </span>
+          }
+        </div>
+        <div class="marquesina-pista">
+          @for (item of marquesina(); track $index) {
+            <span
+              class="flex items-center gap-5 whitespace-nowrap px-2.5 py-3 font-display text-[1.3rem] uppercase leading-none sm:text-[1.6rem]"
+            >
+              {{ item }}
+              <span class="text-[1rem] text-tinta/70">✦</span>
+            </span>
+          }
+        </div>
+      </div>
+
+      <!-- ===================== SERVICIOS ===================== -->
+      <section id="servicios" class="relative scroll-mt-20 bg-papel text-tinta">
+        <div class="contenedor py-16 sm:py-20 lg:py-24">
+          <header class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p class="etiqueta text-oliva"><span class="text-tinta">01</span> — Servicios</p>
+              <h2 class="texto-display mt-2 text-[clamp(2.6rem,7vw,4.8rem)]">Cortes con oficio</h2>
+            </div>
+            <p class="max-w-sm text-[0.95rem] leading-relaxed text-oliva">
+              Precios claros y sin sorpresas. Elige tu servicio, mira cuánto toma y reserva con el
+              barbero que prefieras.
+            </p>
+          </header>
+
+          <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            @for (servicio of servicios(); track servicio.id; let i = $index) {
+              <li>
+                <a
+                  [routerLink]="pausada() ? null : ['/b', slug(), 'reservar']"
+                  [queryParams]="pausada() ? null : { servicio: servicio.id }"
+                  [attr.aria-disabled]="pausada() ? 'true' : null"
+                  [attr.tabindex]="pausada() ? -1 : null"
+                  class="servicio-card group flex h-full flex-col rounded-[24px] border-2 border-tinta bg-hueso p-5"
+                  [class.pointer-events-none]="pausada()"
+                  [class.opacity-70]="pausada()"
+                >
+                  <div class="flex items-start justify-between gap-3">
+                    <span
+                      class="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-tinta bg-lima text-tinta transition-colors duration-200 group-hover:bg-tinta group-hover:text-lima"
+                    >
+                      <app-icono [nombre]="iconoServicio(servicio, i)" [tamano]="24" />
+                    </span>
+                    <span class="font-mono text-xs font-bold tracking-[0.12em] text-oliva"
+                      >{{ dosDigitos(i + 1) }}</span
+                    >
+                  </div>
+                  <h3 class="mt-5 font-display text-[1.8rem] uppercase leading-none">
+                    {{ servicio.nombre }}
+                  </h3>
+                  <p class="mt-2 flex-1 text-sm leading-relaxed text-oliva">
+                    {{ servicio.descripcion || 'Un servicio pensado para tu estilo.' }}
+                  </p>
+                  <div
+                    class="mt-5 flex items-end justify-between gap-3 border-t-2 border-dashed border-tinta/20 pt-4"
+                  >
+                    <p class="font-display text-[2.1rem] leading-none">
+                      {{ formatearSoles(servicio.precio) }}
+                    </p>
+                    <span
+                      class="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-tinta px-2.5 py-1 font-mono text-[0.67rem] font-bold uppercase tracking-[0.08em]"
+                    >
+                      <app-icono nombre="reloj" [tamano]="13" />
+                      {{ servicio.duracionMin }} min
+                    </span>
+                  </div>
+                  <span
+                    class="mt-3 inline-flex items-center gap-1.5 font-mono text-[0.65rem] font-bold uppercase tracking-[0.14em] text-tinta"
+                  >
+                    {{ pausada() ? 'Reservas en línea pausadas' : 'Reservar con este servicio' }}
+                    @if (!pausada()) {
+                      <app-icono nombre="flecha-derecha" [tamano]="13" />
+                    }
+                  </span>
+                </a>
+              </li>
+            } @empty {
+              <li
+                class="rounded-[24px] border-2 border-dashed border-tinta/40 p-6 text-sm text-oliva sm:col-span-2 lg:col-span-3"
+              >
+                No hay servicios activos por ahora. Escríbenos por WhatsApp y te ayudamos a reservar.
+              </li>
+            }
+          </ul>
+
+          <p class="mt-6 font-mono text-[0.66rem] font-semibold uppercase tracking-[0.12em] text-oliva">
+            Precios en soles (S/) · Pago en el local · Bebida de cortesía incluida en tu visita
+          </p>
+        </div>
+      </section>
+
+      <!-- ===================== EQUIPO ===================== -->
+      <section
+        id="equipo"
+        class="zona-oscura grano relative scroll-mt-20 overflow-hidden bg-tinta text-papel"
+      >
+        <div
+          class="patron-puntos-claro pointer-events-none absolute inset-0 opacity-30"
+          aria-hidden="true"
+        ></div>
+        <div class="contenedor relative py-16 sm:py-20 lg:py-24">
+          <header class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p class="etiqueta text-salvia"><span class="text-lima">02</span> — Equipo</p>
+              <h2 class="texto-display mt-2 text-[clamp(2.6rem,7vw,4.7rem)]">
+                Los que <span class="text-lima">cortan</span>
+              </h2>
+            </div>
+            <p class="max-w-sm text-[0.95rem] leading-relaxed text-salvia">
+              Elige a tu barbero: cada uno tiene sus servicios y su toque. Tu cita siempre va con un
+              barbero asignado.
+            </p>
+          </header>
+
+          @if (barberos().length > 0) {
+            <ul class="mt-10 grid gap-5 md:grid-cols-3">
+              @for (barbero of barberos(); track barbero.id; let i = $index) {
+                <li class="equipo-card relative flex flex-col overflow-hidden rounded-[26px] border-2 border-white/12 bg-carbon">
+                  <span class="franja h-2.5 w-full" [attr.data-tono]="tonoBarbero(i)" aria-hidden="true"></span>
+                  <div class="flex flex-1 flex-col p-6">
+                    <div class="flex items-start justify-between gap-3">
+                      @if (barbero.fotoUrl) {
+                        <img
+                          [src]="barbero.fotoUrl"
+                          [alt]="'Foto de ' + barbero.nombre"
+                          class="h-24 w-24 rounded-[22px] border-2 border-tinta object-cover"
+                        />
+                      } @else {
+                        <span
+                          class="monograma flex h-24 w-24 items-center justify-center rounded-[22px] border-2 border-tinta font-display text-[4rem] leading-none text-tinta"
+                          [attr.data-tono]="tonoBarbero(i)"
+                          aria-hidden="true"
+                          >{{ inicial(barbero.nombre) }}</span
+                        >
+                      }
+                      <span class="font-mono text-[0.66rem] font-bold tracking-[0.16em] text-salvia"
+                        >{{ dosDigitos(i + 1) }} / {{ dosDigitos(barberos().length) }}</span
+                      >
+                    </div>
+                    <h3 class="mt-5 font-display text-[2.4rem] uppercase leading-none">
+                      {{ barbero.nombre }}
+                    </h3>
+                    <p
+                      class="mt-1.5 font-mono text-[0.63rem] font-bold uppercase tracking-[0.16em] text-lima"
+                      [style.color]="'var(--marca)'"
+                    >
+                      {{ serviciosDe(barbero.id).length }}
+                      {{ serviciosDe(barbero.id).length === 1 ? 'servicio' : 'servicios' }}
+                    </p>
+                    <div class="mt-5 flex-1 border-t border-white/12 pt-4">
+                      <p class="etiqueta-sm text-salvia">En su silla</p>
+                      @if (serviciosDe(barbero.id).length > 0) {
+                        <ul class="mt-2.5 flex flex-wrap gap-1.5">
+                          @for (s of serviciosDe(barbero.id); track s.id) {
+                            <li
+                              class="rounded-full border border-white/22 px-2.5 py-1 font-mono text-[0.61rem] font-semibold uppercase tracking-[0.06em] text-papel"
+                            >
+                              {{ s.nombre }}
+                            </li>
+                          }
+                        </ul>
+                      } @else {
+                        <p class="mt-2 text-sm text-salvia">Consulta disponibilidad por WhatsApp.</p>
+                      }
+                    </div>
+                  </div>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="mt-10 rounded-[24px] border-2 border-dashed border-white/25 p-6 text-sm text-salvia">
+              El equipo está tomando forma. Escríbenos por WhatsApp y te ayudamos a agendar.
+            </p>
+          }
+
+          <div class="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <p class="text-sm text-salvia">
+              ¿No sabes con quién? Mira qué servicios hace cada uno y elige al reservar.
+            </p>
+            @if (!pausada() && barberos().length > 0) {
+              <a [routerLink]="['/b', slug(), 'reservar']" class="btn btn-lima shrink-0">
+                Elegir mi barbero
+                <app-icono nombre="flecha-derecha" [tamano]="18" />
+              </a>
+            } @else {
+              <span class="btn btn-linea btn-sobre-oscuro shrink-0 cursor-not-allowed opacity-50" aria-disabled="true">
+                {{ pausada() ? 'Reservas en línea pausadas' : 'Reservar más tarde' }}
+              </span>
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== HORARIO Y UBICACIÓN ===================== -->
+      <section id="horario" class="scroll-mt-20 bg-papel text-tinta">
+        <div class="contenedor py-16 sm:py-20 lg:py-24">
+          <header>
+            <p class="etiqueta text-oliva"><span class="text-tinta">03</span> — Horario y ubicación</p>
+            <h2 class="texto-display mt-2 max-w-3xl text-[clamp(2.6rem,7vw,4.7rem)]">
+              Planifica tu visita
+            </h2>
+          </header>
+
+          <div class="mt-10 grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
+            <!-- Horario -->
+            <div
+              class="zona-oscura relative overflow-hidden rounded-[28px] border-2 border-tinta bg-tinta p-6 text-papel sm:p-8"
+            >
+              <div
+                class="patron-puntos-claro pointer-events-none absolute inset-0 opacity-25"
+                aria-hidden="true"
+              ></div>
+              <div class="relative">
+                <div class="flex items-center justify-between gap-3">
+                  <h3 class="font-display text-3xl uppercase leading-none">Horario</h3>
+                  <span
+                    class="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-lima bg-lima text-tinta"
+                  >
+                    <app-icono nombre="reloj" [tamano]="22" />
+                  </span>
+                </div>
+                @if (negocio.horario && negocio.horario.length > 0) {
+                  <ul class="mt-5 divide-y divide-white/12 border-y border-white/12">
+                    @for (fila of horarioSemanal(); track fila.dia) {
+                      <li class="flex items-center justify-between gap-4 py-3">
+                        <span class="flex items-center gap-2.5 text-[0.95rem] font-semibold">
+                          {{ fila.nombre }}
+                          @if (fila.esHoy) {
+                            <span class="chip chip-lima">Hoy</span>
+                          }
+                        </span>
+                        <span
+                          class="text-right font-mono text-[0.8rem] font-semibold tracking-wide"
+                          [class.text-papel]="fila.abierto"
+                          [class.text-salvia]="!fila.abierto"
+                          >{{ fila.rangos }}</span
+                        >
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="mt-5 rounded-2xl border border-white/15 px-4 py-3 text-sm leading-relaxed text-salvia">
+                    Horario no publicado por ahora. Escríbenos por WhatsApp para coordinar tu visita.
+                  </p>
+                }
+                <p class="mt-5 flex items-start gap-2.5 text-sm leading-relaxed text-salvia">
+                  <app-icono nombre="bebida" [tamano]="18" class="mt-0.5 text-lima" />
+                  <span>
+                    Incluye <strong class="font-semibold text-papel">bebida de cortesía</strong> en tu
+                    visita. Las citas se agendan cada {{ negocio.granularidadMin }} minutos; llega 5
+                    minutos antes.
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            <!-- Ubicación -->
+            <div class="flex flex-col overflow-hidden rounded-[28px] border-2 border-tinta bg-hueso">
+              <div class="relative h-48 border-b-2 border-tinta bg-[#e7e2d2] sm:h-56" aria-hidden="true">
+                <svg
+                  viewBox="0 0 600 220"
+                  preserveAspectRatio="xMidYMid slice"
+                  class="absolute inset-0 h-full w-full"
+                  aria-hidden="true"
+                >
+                  <rect width="600" height="220" fill="#E7E2D2" />
+                  <g fill="#D9D2BE">
+                    <rect x="18" y="14" width="128" height="46" rx="9" />
+                    <rect x="164" y="10" width="126" height="40" rx="9" />
+                    <rect x="312" y="6" width="168" height="54" rx="9" />
+                    <rect x="498" y="16" width="120" height="44" rx="9" />
+                    <rect x="22" y="88" width="146" height="44" rx="9" />
+                    <rect x="186" y="92" width="118" height="40" rx="9" />
+                    <rect x="322" y="90" width="150" height="46" rx="9" />
+                    <rect x="492" y="88" width="136" height="44" rx="9" />
+                    <rect x="14" y="160" width="170" height="50" rx="9" />
+                    <rect x="202" y="162" width="134" height="48" rx="9" />
+                    <rect x="354" y="158" width="120" height="52" rx="9" />
+                    <rect x="492" y="160" width="130" height="50" rx="9" />
+                  </g>
+                  <g fill="none" stroke="#faf7ee" stroke-linecap="round">
+                    <path d="M-10 74 C 160 66, 380 72, 610 62" stroke-width="20" />
+                    <path d="M-10 146 C 180 138, 400 146, 610 138" stroke-width="18" />
+                    <path d="M166 -10 C 172 70, 150 150, 158 230" stroke-width="18" />
+                    <path d="M476 -10 C 470 70, 480 150, 490 230" stroke-width="18" />
+                  </g>
+                  <g fill="none" stroke="#b8b09b" stroke-width="1.6" stroke-dasharray="7 8">
+                    <path d="M-10 74 C 160 66, 380 72, 610 62" />
+                    <path d="M-10 146 C 180 138, 400 146, 610 138" />
+                  </g>
+                  <g fill="#c9c1ac">
+                    <circle cx="120" cy="180" r="6" />
+                    <circle cx="132" cy="188" r="4.5" />
+                    <circle cx="545" cy="40" r="5" />
+                    <circle cx="556" cy="48" r="3.5" />
+                  </g>
+                </svg>
+
+                <span
+                  class="absolute bottom-3 left-3 rounded-full border-[1.5px] border-tinta bg-hueso px-2.5 py-1 font-mono text-[0.58rem] font-bold uppercase tracking-[0.14em] text-tinta"
+                  >Mapa referencial</span
+                >
+
+                <div class="absolute left-1/2 top-[44%] flex -translate-x-1/2 -translate-y-1/2 flex-col items-center">
+                  <span
+                    class="relative flex h-12 w-12 items-center justify-center rounded-full border-2 border-tinta bg-lima text-tinta shadow-[4px_4px_0_0_#0b0c0a]"
+                  >
+                    <app-icono nombre="ubicacion" [tamano]="24" />
+                    <span class="pin-pulso absolute inset-0 rounded-full border-2 border-lima"></span>
+                  </span>
+                  <span
+                    class="mt-2 max-w-[16rem] truncate rounded-lg border-2 border-tinta bg-tinta px-2.5 py-1 font-mono text-[0.6rem] font-bold uppercase tracking-[0.12em] text-papel shadow-[3px_3px_0_0_#c8ff3d]"
+                    >{{ direccion().corta }}</span
+                  >
+                </div>
+              </div>
+
+              <div class="flex flex-1 flex-col p-6 sm:p-8">
+                <p class="etiqueta text-oliva">Estamos en</p>
+                <p class="mt-2 break-words font-display text-[clamp(2.1rem,5vw,3rem)] uppercase leading-[0.92]">
+                  {{ direccion().corta }}
+                </p>
+                @if (direccion().resto) {
+                  <p class="mt-1 text-[1.02rem] font-semibold">{{ direccion().resto }}</p>
+                }
+                <p class="mt-3 text-sm leading-relaxed text-oliva">
+                  Te esperamos en {{ negocio.direccion }}. Toca “Cómo llegar” y Google Maps te lleva
+                  desde donde estés.
+                </p>
+                <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+                  <a [href]="mapsUrl()" target="_blank" rel="noopener" class="btn btn-lima">
+                    <app-icono nombre="ruta" [tamano]="18" />
+                    Cómo llegar
+                  </a>
+                  <a [href]="whatsappConsulta()" target="_blank" rel="noopener" class="btn btn-linea">
+                    <app-icono nombre="whatsapp" [tamano]="18" />
+                    Escribir por WhatsApp
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== FIDELIDAD ===================== -->
+      <section
+        id="fidelidad"
+        class="grano relative scroll-mt-20 overflow-hidden border-y-2 border-tinta bg-ambar text-tinta"
+      >
+        <div class="patron-puntos pointer-events-none absolute inset-0 opacity-35" aria-hidden="true"></div>
+        <div class="contenedor relative py-16 sm:py-20 lg:py-24">
+          <div class="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
+            <div>
+              <p class="etiqueta text-tinta/75"><span class="text-tinta">04</span> — Fidelidad</p>
+              <h2 class="texto-display mt-2 text-[clamp(2.6rem,6.4vw,4.6rem)]">
+                Cada corte te acerca al próximo.
+                <span
+                  class="mt-1 inline-block -rotate-1 border-2 border-tinta bg-tinta px-2.5 pb-1 text-ambar"
+                  >Gratis.</span
+                >
+              </h2>
+              <p class="mt-5 max-w-xl text-[1rem] leading-relaxed text-tinta/85">
+                Suma un sello por cada visita. Al completar
+                <strong class="font-semibold text-tinta">{{ fidelidad().sellosRequeridos }} sellos</strong>,
+                tu premio es <strong class="font-semibold text-tinta">{{ fidelidad().premio }}</strong>.
+                Sin apps ni contraseñas: tu tarjeta vive en tu celular y la muestras en el mostrador.
+              </p>
+
+              <ol class="mt-7 grid gap-3 sm:grid-cols-3">
+                <li class="rounded-2xl border-2 border-tinta bg-hueso p-4">
+                  <span class="font-display text-2xl leading-none">01</span>
+                  <p class="mt-1.5 text-sm font-bold">Reserva y ven</p>
+                  <p class="mt-0.5 text-[0.82rem] leading-snug text-oliva">
+                    Disfruta tu servicio con tu bebida de cortesía.
+                  </p>
+                </li>
+                <li class="rounded-2xl border-2 border-tinta bg-hueso p-4">
+                  <span class="font-display text-2xl leading-none">02</span>
+                  <p class="mt-1.5 text-sm font-bold">Suma un sello</p>
+                  <p class="mt-0.5 text-[0.82rem] leading-snug text-oliva">
+                    Cada visita completada suma en tu tarjeta.
+                  </p>
+                </li>
+                <li class="rounded-2xl border-2 border-tinta bg-hueso p-4">
+                  <span class="font-display text-2xl leading-none">03</span>
+                  <p class="mt-1.5 text-sm font-bold">
+                    A los {{ fidelidad().sellosRequeridos }}, {{ fidelidad().premio }}
+                  </p>
+                  <p class="mt-0.5 text-[0.82rem] leading-snug text-oliva">
+                    Muéstrala en el mostrador y canjea tu premio.
+                  </p>
+                </li>
+              </ol>
+
+              <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+                @if (fidelidad().activa) {
+                  <a [routerLink]="['/b', slug(), 'tarjeta']" class="btn btn-tinta btn-lg w-full sm:w-auto">
+                    Quiero mi tarjeta
+                    <app-icono nombre="tarjeta" [tamano]="20" />
+                  </a>
+                  <p class="font-mono text-[0.66rem] font-bold uppercase tracking-[0.12em] text-tinta/80">
+                    Sin apps · Tu tarjeta se guarda en este navegador
+                  </p>
+                } @else {
+                  <span
+                    class="btn btn-tinta btn-lg w-full cursor-not-allowed opacity-60 sm:w-auto"
+                    aria-disabled="true"
+                  >
+                    Tarjeta en pausa
+                  </span>
+                  <p class="font-mono text-[0.66rem] font-bold uppercase tracking-[0.12em] text-tinta/80">
+                    El programa de fidelidad está en pausa por ahora
+                  </p>
+                }
+              </div>
+            </div>
+
+            <div class="relative mx-auto w-full max-w-[22rem] lg:max-w-[23.5rem]" aria-hidden="true">
+              <div class="absolute inset-0 -rotate-[2.5deg] rounded-[30px] border-2 border-tinta bg-tinta/15"></div>
+              <div class="relative rotate-[1.75deg] overflow-hidden rounded-[28px] border-2 border-tinta bg-tinta p-6 text-papel shadow-[8px_8px_0_0_#0b0c0a]">
+                <span class="patron-rayas-lima absolute inset-x-0 top-0 h-2"></span>
+                <p class="etiqueta text-lima">{{ fidelidad().nombre }}</p>
+                <p class="mt-2 break-words font-display text-[2.2rem] uppercase leading-[0.9]">
+                  {{ negocio.nombre }}
+                </p>
+                <div class="mt-5 grid grid-cols-5 gap-2">
+                  @for (lleno of sellosMuestra(); track $index) {
+                    <span
+                      class="flex aspect-square items-center justify-center rounded-full border-2"
+                      [class.border-lima]="lleno"
+                      [class.bg-lima]="lleno"
+                      [class.text-tinta]="lleno"
+                      [class.border-white/25]="!lleno"
+                    >
+                      @if (lleno) {
+                        <app-icono nombre="check" [tamano]="16" />
+                      }
+                    </span>
+                  }
+                </div>
+                <p class="mt-4 text-sm leading-relaxed text-salvia">
+                  Suma sellos en cada visita y canjea tu premio en el local:
+                  <strong class="font-semibold text-papel">{{ fidelidad().premio }}</strong>.
+                </p>
+                <p class="mt-4 border-t border-white/15 pt-3 font-mono text-[0.58rem] font-bold uppercase tracking-[0.14em] text-lima">
+                  {{ fidelidad().activa ? 'Tu tarjeta te espera en el celular' : 'Programa en pausa por ahora' }}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ===================== FOOTER ===================== -->
+    <footer class="zona-oscura grano relative overflow-hidden bg-tinta text-papel">
+      <div class="contenedor relative z-10 pt-14 pb-36 lg:pt-20 lg:pb-12">
+        <div class="grid gap-10 lg:grid-cols-[1.15fr_0.85fr_0.85fr]">
+          <div>
+            <div class="flex items-center gap-3">
+              @if (negocio.logoUrl) {
+                <img [src]="negocio.logoUrl" [alt]="negocio.nombre" class="h-14 max-w-[10rem] object-contain" />
+              } @else {
+                <div>
+                  <p class="font-display text-[2.3rem] leading-[0.9]">{{ marca().principal }}</p>
+                  @if (marca().secundaria) {
+                    <p
+                      class="mt-1 font-mono text-[0.56rem] font-bold uppercase tracking-[0.24em] text-lima"
+                      [style.color]="'var(--marca)'"
+                    >
+                      {{ marca().secundaria }}
+                    </p>
+                  }
+                </div>
+              }
+            </div>
+            <p class="mt-5 max-w-sm text-sm leading-relaxed text-salvia">
+              Corte de barrio, actitud 2.0. Te esperamos en {{ negocio.direccion }}, con tu bebida de
+              cortesía lista.
+            </p>
+            <p class="mt-5 font-mono text-[0.64rem] font-semibold uppercase tracking-[0.14em] text-salvia">
+              {{ horarioResumen() }}
+            </p>
+          </div>
+
+          <div>
+            <h2 class="etiqueta text-lima">Encuéntranos</h2>
+            <ul class="mt-3 space-y-0.5 text-sm">
+              @if (instagramUrl(); as instagram) {
+                <li>
+                  <a [href]="instagram" target="_blank" rel="noopener" class="footer-link">
+                    <app-icono nombre="instagram" [tamano]="18" />
+                    {{ instagramUsuario() }}
+                  </a>
+                </li>
+              }
+              <li>
+                <a [href]="whatsappReserva()" target="_blank" rel="noopener" class="footer-link">
+                  <app-icono nombre="whatsapp" [tamano]="18" />
+                  {{ telefonoVisible() }}
+                </a>
+              </li>
+              <li>
+                <a [href]="mapsUrl()" target="_blank" rel="noopener" class="footer-link items-start">
+                  <app-icono nombre="ubicacion" [tamano]="18" class="mt-0.5" />
+                  <span>{{ negocio.direccion }}</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h2 class="etiqueta text-lima">Atajos</h2>
+            <ul class="mt-3 space-y-0.5 text-sm">
+              <li>
+                @if (!pausada()) {
+                  <a [routerLink]="['/b', slug(), 'reservar']" class="footer-link">Reservar mi cita</a>
+                } @else {
+                  <span class="footer-link cursor-not-allowed text-salvia opacity-60">Reservas en línea pausadas</span>
+                }
+              </li>
+              <li>
+                <a [routerLink]="['/b', slug(), 'tarjeta']" class="footer-link">Quiero mi tarjeta</a>
+              </li>
+              <li>
+                <a [routerLink]="['/b', slug()]" fragment="servicios" class="footer-link">Servicios y precios</a>
+              </li>
+              <li>
+                <a [routerLink]="['/b', slug()]" fragment="equipo" class="footer-link">Nuestro equipo</a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div
+          class="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-[0.72rem] text-salvia sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p>© {{ anioActual }} {{ negocio.nombre }} · {{ negocio.direccion }}</p>
+          <div class="flex items-center gap-5">
+            <span class="hidden font-mono text-[0.6rem] uppercase tracking-[0.14em] sm:inline"
+              >Hecho con oficio en Lima</span
+            >
+            <a routerLink="/admin/agenda" class="footer-link footer-link--discreto">Panel</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- ===================== BARRA INFERIOR STICKY (MOBILE) ===================== -->
+    <div class="zona-oscura fixed inset-x-0 bottom-0 z-50 lg:hidden">
+      <div
+        class="border-t-2 border-lima/50 bg-tinta/95 px-4 pt-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] backdrop-blur-md"
+      >
+        <div class="mx-auto flex max-w-xl flex-col gap-2">
+          <p
+            class="flex flex-wrap items-center justify-center gap-x-2 text-center font-mono text-[0.6rem] font-semibold uppercase tracking-[0.11em] text-salvia"
+          >
+            @if (precioDesde() !== null) {
+              <span class="text-lima">Desde {{ formatearSoles(precioDesde()!) }}</span>
+              <span aria-hidden="true">·</span>
+            }
+            <span>Bebida de cortesía</span>
+            <span aria-hidden="true">·</span>
+            <span>{{ horarioResumen() }}</span>
+          </p>
+          @if (!pausada()) {
+            <a [routerLink]="['/b', slug(), 'reservar']" class="btn btn-lima w-full justify-center text-base">
+              Reservar mi cita
+              <app-icono nombre="flecha-derecha" [tamano]="18" />
+            </a>
+          } @else {
+            <span
+              class="btn btn-lima w-full cursor-not-allowed justify-center text-base opacity-50"
+              aria-disabled="true"
+            >
+              Reservas en línea pausadas
+            </span>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>

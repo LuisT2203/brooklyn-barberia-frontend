@@ -1,0 +1,434 @@
+<dialog
+  #dialogo
+  class="detalle-dialog"
+  (close)="alCerrar()"
+  (click)="cerrarSiFondo($event)"
+  aria-labelledby="detalle-titulo"
+>
+  @if (cita(); as cita) {
+    <div class="flex min-h-0 flex-1 flex-col">
+      <!-- Cabecera -->
+      <header class="flex items-center justify-between gap-3 border-b-2 border-tinta px-4 py-3 sm:px-5">
+        <div class="flex min-w-0 items-center gap-2">
+          <span [class]="claseChip(cita.estado, conAviso())">
+            @if (cita.estado === 'EN_ATENCION') {
+              <span class="punto-vivo" aria-hidden="true"></span>
+            } @else {
+              <app-icono [nombre]="iconoEstado(cita.estado, conAviso())" [tamano]="12" />
+            }
+            {{ etiquetaEstado(cita.estado, conAviso()) }}
+          </span>
+          <span class="truncate font-mono text-[0.62rem] font-bold tracking-[0.08em] text-oliva uppercase"
+            >Cita #{{ cita.id }}</span
+          >
+        </div>
+        <button
+          type="button"
+          class="btn btn-linea btn-icono-sm shrink-0"
+          (click)="cerrar()"
+          aria-label="Cerrar detalle de la cita"
+        >
+          <app-icono nombre="cerrar" [tamano]="18" />
+        </button>
+      </header>
+
+      <!-- Contenido con scroll interno -->
+      <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+        <div class="flex items-center gap-3.5">
+          <span
+            class="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl border-2 border-tinta font-display text-[1.9rem] leading-none"
+            [class.bg-lima]="cita.estado === 'EN_ATENCION'"
+            [class.bg-papel]="cita.estado !== 'EN_ATENCION'"
+            aria-hidden="true"
+            >{{ inicialDe(cita.cliente.nombre) }}</span
+          >
+          <div class="min-w-0">
+            <p class="etiqueta-sm text-oliva">Cliente</p>
+            <h2
+              #tituloDetalle
+              id="detalle-titulo"
+              tabindex="-1"
+              class="font-display text-[2rem] leading-[0.92] break-words uppercase outline-none"
+            >
+              {{ cita.cliente.nombre }}
+            </h2>
+            @if (telefono(); as tel) {
+              <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <a
+                  [href]="'tel:+' + digitosTelefono()"
+                  class="inline-flex min-h-9 items-center gap-1.5 rounded-full border-2 border-tinta bg-white px-2.5 text-[0.78rem] font-semibold"
+                >
+                  <app-icono nombre="telefono" [tamano]="14" />
+                  {{ formatearTelefono(tel) }}
+                </a>
+                <a
+                  [href]="'https://wa.me/' + digitosTelefono()"
+                  target="_blank"
+                  rel="noopener"
+                  class="inline-flex min-h-9 items-center gap-1.5 rounded-full border-2 border-tinta bg-lima px-2.5 font-mono text-[0.62rem] font-bold tracking-[0.06em] uppercase"
+                  aria-label="Abrir WhatsApp con este cliente"
+                >
+                  <app-icono nombre="whatsapp" [tamano]="14" />
+                  WhatsApp
+                </a>
+              </div>
+            }
+          </div>
+        </div>
+
+        <dl class="mt-4 overflow-hidden rounded-2xl border-2 border-tinta bg-white">
+          <div class="detalle-fila">
+            <dt>Servicio</dt>
+            <dd>{{ cita.servicioNombre }} · {{ cita.duracionMin }} min</dd>
+          </div>
+          <div class="detalle-fila">
+            <dt>Barbero</dt>
+            <dd>{{ cita.barberoNombre }}</dd>
+          </div>
+          <div class="detalle-fila">
+            <dt>Fecha</dt>
+            <dd>{{ fechaCita(cita) }}</dd>
+          </div>
+          <div class="detalle-fila">
+            <dt>Horario</dt>
+            <dd>{{ rangoCita(cita) }} h</dd>
+          </div>
+          <div class="detalle-fila">
+            <dt>Precio</dt>
+            <dd>{{ formatearSoles(cita.precio) }}</dd>
+          </div>
+          <div class="detalle-fila">
+            <dt>Origen</dt>
+            <dd>{{ origenTexto(cita) }}</dd>
+          </div>
+          <div class="detalle-fila">
+            <dt>Creada</dt>
+            <dd>
+              {{ cita.creadoEn.slice(0, 10) === cita.inicio.slice(0, 10) ? 'Hoy' : cita.creadoEn.slice(0, 10) }}
+              · {{ horaLocal(cita.creadoEn) }}
+            </dd>
+          </div>
+          @if (cita.retencionHasta) {
+            <div class="detalle-fila">
+              <dt>Retención hasta</dt>
+              <dd>{{ horaLocal(cita.retencionHasta) }} h</dd>
+            </div>
+          }
+          @if (cita.avisoNoLlegaEn) {
+            <div class="detalle-fila">
+              <dt>Aviso “aún no llega”</dt>
+              <dd>{{ horaLocal(cita.avisoNoLlegaEn) }} h</dd>
+            </div>
+          }
+          @if (cita.inicioAtencionEn) {
+            <div class="detalle-fila">
+              <dt>Inicio de atención</dt>
+              <dd>{{ horaLocal(cita.inicioAtencionEn) }} h</dd>
+            </div>
+          }
+          @if (cita.completadoEn) {
+            <div class="detalle-fila">
+              <dt>Completada</dt>
+              <dd>{{ horaLocal(cita.completadoEn) }} h</dd>
+            </div>
+          }
+          @if (cita.noShowEn) {
+            <div class="detalle-fila">
+              <dt>No asistió</dt>
+              <dd>{{ horaLocal(cita.noShowEn) }} h</dd>
+            </div>
+          }
+          @if (cita.canceladaEn) {
+            <div class="detalle-fila">
+              <dt>Cancelada</dt>
+              <dd>{{ horaLocal(cita.canceladaEn) }} h</dd>
+            </div>
+          }
+          @if (cita.motivoCancelacion) {
+            <div class="detalle-fila">
+              <dt>Motivo</dt>
+              <dd>{{ cita.motivoCancelacion }}</dd>
+            </div>
+          }
+        </dl>
+
+        <!-- Nota contextual según estado -->
+        @switch (cita.estado) {
+          @case ('EN_ATENCION') {
+            <div class="mt-3.5 flex items-start gap-2.5 rounded-2xl border-2 border-tinta bg-lima px-3.5 py-3 text-[0.84rem] leading-snug">
+              <span class="punto-vivo mt-1.5" aria-hidden="true"></span>
+              <p>
+                <strong class="font-bold">En atención desde las {{ horaLocal(cita.inicioAtencionEn) }}.</strong>
+                Cuando el barbero termine, toca <strong class="font-bold">Finalizar</strong>.
+              </p>
+            </div>
+          }
+          @case ('CONFIRMADA') {
+            @if (conAviso()) {
+              <div class="mt-3.5 flex items-start gap-2.5 rounded-2xl border-2 border-tinta bg-naranja px-3.5 py-3 text-[0.84rem] leading-snug">
+                <app-icono nombre="reloj" [tamano]="17" class="mt-0.5 shrink-0" />
+                <p>
+                  <strong class="font-bold">Aún no llega ({{ horaLocal(cita.avisoNoLlegaEn) }}).</strong>
+                  La cita sigue confirmada en su horario de {{ rangoCita(cita) }}. Si el cliente llega,
+                  toca <strong class="font-bold">Atender</strong>; puedes volver a marcar el aviso para
+                  refrescar la hora.
+                </p>
+              </div>
+            } @else {
+              <div class="mt-3.5 flex items-start gap-2.5 rounded-2xl border-2 border-tinta/15 bg-papel px-3.5 py-3 text-[0.84rem] leading-snug text-oliva">
+                <app-icono nombre="info" [tamano]="17" class="mt-0.5 shrink-0" />
+                <p>
+                  Cita confirmada. Cuando llegue el cliente toca
+                  <strong class="font-semibold text-tinta">Atender</strong>. Si se demora, marca
+                  <strong class="font-semibold text-tinta">Aún no llega</strong> sin mover la cita.
+                </p>
+              </div>
+            }
+          }
+          @case ('PENDIENTE') {
+            <div class="mt-3.5 flex items-start gap-2.5 rounded-2xl border-2 border-tinta bg-ambar px-3.5 py-3 text-[0.84rem] leading-snug">
+              <app-icono nombre="reloj" [tamano]="17" class="mt-0.5 shrink-0" />
+              <p>
+                <strong class="font-bold">Por confirmar.</strong>
+                @if (cita.retencionHasta) {
+                  Reserva en línea con retención hasta las {{ horaLocal(cita.retencionHasta) }} h.
+                }
+                Confirma la cita para que ocupe su horario como confirmada.
+              </p>
+            </div>
+          }
+          @case ('COMPLETADA') {
+            <div class="mt-3.5 flex items-start gap-2.5 rounded-2xl border-2 border-tinta/20 bg-papel px-3.5 py-3 text-[0.84rem] leading-snug text-oliva">
+              <app-icono nombre="check" [tamano]="17" class="mt-0.5 shrink-0" />
+              <p>
+                <strong class="font-bold text-tinta">Servicio completado.</strong> Cita cerrada; ya no
+                ocupa horario para nuevas citas.
+              </p>
+            </div>
+          }
+          @case ('NO_ASISTIO') {
+            <div class="mt-3.5 flex items-start gap-2.5 rounded-2xl border-2 border-tinta/20 bg-papel px-3.5 py-3 text-[0.84rem] leading-snug text-oliva">
+              <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+              <p>
+                <strong class="font-bold text-tinta">No asistió.</strong> Se sumó al contador de
+                inasistencias del cliente.
+              </p>
+            </div>
+          }
+          @case ('CANCELADA') {
+            <div class="mt-3.5 flex items-start gap-2.5 rounded-2xl border-2 border-tinta/20 bg-papel px-3.5 py-3 text-[0.84rem] leading-snug text-oliva">
+              <app-icono nombre="cerrar" [tamano]="17" class="mt-0.5 shrink-0" />
+              <p>
+                <strong class="font-bold text-tinta">Cita cancelada.</strong> El horario quedó libre.
+              </p>
+            </div>
+          }
+          @default {
+            <div class="mt-3.5 flex items-start gap-2.5 rounded-2xl border-2 border-tinta/20 bg-papel px-3.5 py-3 text-[0.84rem] leading-snug text-oliva">
+              <app-icono nombre="reloj" [tamano]="17" class="mt-0.5 shrink-0" />
+              <p>Cita expirada. El horario quedó libre.</p>
+            </div>
+          }
+        }
+
+        @if (error()) {
+          <p class="alerta-detalle mt-3.5" role="alert">
+            <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+            <span>{{ error() }}</span>
+          </p>
+        }
+      </div>
+
+      <!-- Pie con acciones según estado -->
+      <footer class="border-t-2 border-tinta bg-papel px-4 py-3.5 sm:px-5">
+        @if (confirmacion(); as tipo) {
+          <div class="rounded-2xl border-2 border-tinta bg-hueso p-3.5" role="group" aria-labelledby="confirmar-titulo">
+            <p id="confirmar-titulo" class="text-sm leading-snug font-semibold">
+              @switch (tipo) {
+                @case ('cancelar') {
+                  ¿Cancelar la cita de {{ cita.cliente.nombre }}? El horario quedará libre.
+                }
+                @case ('no-asistio') {
+                  ¿Marcar a {{ cita.cliente.nombre }} como no asistió? Se sumará a su contador de
+                  inasistencias.
+                }
+                @case ('volver-a-espera') {
+                  ¿Devolver la cita de {{ cita.cliente.nombre }} a confirmada? Corrige que se tocó
+                  Atender por error.
+                }
+              }
+            </p>
+            @if (tipo === 'cancelar') {
+              <div class="campo mt-2.5">
+                <label for="motivo-cancelacion" class="campo-label">
+                  Motivo <span class="campo-opcional">Opcional · máx. 200</span>
+                </label>
+                <textarea
+                  id="motivo-cancelacion"
+                  class="input min-h-18!"
+                  maxlength="200"
+                  rows="2"
+                  placeholder="Ej. El cliente avisó que no podrá venir"
+                  [value]="motivo()"
+                  (input)="alCambiarMotivo($event)"
+                ></textarea>
+              </div>
+            }
+            <div class="mt-3 flex flex-col gap-2 sm:flex-row">
+              <button
+                #btnConfirmar
+                type="button"
+                class="btn btn-sm min-h-11 w-full"
+                [class.btn-peligro]="tipo !== 'volver-a-espera'"
+                [class.btn-tinta]="tipo === 'volver-a-espera'"
+                [disabled]="enProceso()"
+                (click)="confirmarAccion(tipo)"
+              >
+                @if (enProceso()) {
+                  Procesando…
+                } @else {
+                  @switch (tipo) {
+                    @case ('cancelar') {
+                      Sí, cancelar cita
+                    }
+                    @case ('no-asistio') {
+                      Sí, marcar no asistió
+                    }
+                    @case ('volver-a-espera') {
+                      Sí, volver a espera
+                    }
+                  }
+                }
+              </button>
+              <button
+                type="button"
+                class="btn btn-linea btn-sm min-h-11 w-full"
+                [disabled]="enProceso()"
+                (click)="cancelarConfirmacion()"
+              >
+                Volver
+              </button>
+            </div>
+          </div>
+        } @else {
+          <div class="flex flex-col gap-2">
+            @switch (cita.estado) {
+              @case ('PENDIENTE') {
+                <button
+                  type="button"
+                  class="btn btn-lima min-h-12 w-full"
+                  [disabled]="enProceso()"
+                  (click)="ejecutar('confirmar')"
+                >
+                  <app-icono nombre="check" [tamano]="18" />
+                  {{ ocupado() === 'confirmar' ? 'Confirmando…' : 'Confirmar cita' }}
+                </button>
+                <div class="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    class="btn btn-linea btn-sm min-h-11 w-full"
+                    [disabled]="enProceso()"
+                    (click)="pedirReprogramar()"
+                  >
+                    <app-icono nombre="calendario" [tamano]="16" />
+                    Reprogramar
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-linea btn-sm min-h-11 w-full text-ladrillo!"
+                    [disabled]="enProceso()"
+                    (click)="pedirConfirmacion('cancelar')"
+                  >
+                    <app-icono nombre="cerrar" [tamano]="16" />
+                    Cancelar cita
+                  </button>
+                </div>
+              }
+              @case ('CONFIRMADA') {
+                <button
+                  type="button"
+                  class="btn btn-lima min-h-12 w-full"
+                  [disabled]="enProceso()"
+                  (click)="ejecutar('atender')"
+                >
+                  <app-icono nombre="play" [tamano]="17" />
+                  {{ ocupado() === 'atender' ? 'Atendiendo…' : 'Atender' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-linea min-h-11 w-full"
+                  [disabled]="enProceso()"
+                  (click)="ejecutar('aviso-no-llega')"
+                >
+                  <app-icono nombre="reloj" [tamano]="17" />
+                  @if (ocupado() === 'aviso-no-llega') {
+                    Registrando aviso…
+                  } @else {
+                    {{ conAviso() ? 'Actualizar “aún no llega”' : 'Aún no llega' }}
+                  }
+                </button>
+                <div class="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    class="btn btn-linea btn-sm min-h-11 w-full"
+                    [disabled]="enProceso()"
+                    (click)="pedirReprogramar()"
+                  >
+                    <app-icono nombre="calendario" [tamano]="16" />
+                    Reprogramar
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-linea btn-sm min-h-11 w-full text-ladrillo!"
+                    [disabled]="enProceso()"
+                    (click)="pedirConfirmacion('no-asistio')"
+                  >
+                    <app-icono nombre="alerta" [tamano]="15" />
+                    No asistió
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-linea btn-sm min-h-11 w-full text-ladrillo!"
+                  [disabled]="enProceso()"
+                  (click)="pedirConfirmacion('cancelar')"
+                >
+                  <app-icono nombre="cerrar" [tamano]="15" />
+                  Cancelar cita
+                </button>
+              }
+              @case ('EN_ATENCION') {
+                <button
+                  type="button"
+                  class="btn btn-tinta min-h-12 w-full"
+                  [disabled]="enProceso()"
+                  (click)="ejecutar('finalizar')"
+                >
+                  <app-icono nombre="check" [tamano]="18" />
+                  {{ ocupado() === 'finalizar' ? 'Finalizando…' : 'Finalizar' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-linea btn-sm min-h-11 w-full"
+                  [disabled]="enProceso()"
+                  (click)="pedirConfirmacion('volver-a-espera')"
+                >
+                  <app-icono nombre="reiniciar" [tamano]="15" />
+                  Volver a espera
+                </button>
+              }
+              @default {
+                <p class="text-center font-mono text-[0.62rem] font-bold tracking-[0.1em] text-oliva uppercase">
+                  Cita cerrada · sin acciones disponibles
+                </p>
+              }
+            }
+            <button type="button" class="btn btn-linea btn-sm min-h-11 w-full" (click)="cerrar()">
+              Cerrar
+            </button>
+          </div>
+        }
+      </footer>
+    </div>
+  }
+</dialog>

@@ -1,0 +1,632 @@
+<div class="min-h-dvh bg-papel text-tinta">
+  <!-- ===================== HEADER ===================== -->
+  <header class="border-b-2 border-tinta/10 bg-papel">
+    <div class="contenedor flex h-16 items-center justify-between gap-3">
+      <a
+        [routerLink]="['/b', slug()]"
+        class="inline-flex min-h-11 items-end gap-2 py-1 text-tinta"
+        [attr.aria-label]="(cita()?.negocio?.nombre || 'Barbería') + ', volver al inicio'"
+      >
+        <span class="font-display text-[1.65rem] leading-none tracking-[0.02em]">{{ marca().principal }}</span>
+        @if (marca().secundaria) {
+          <span class="mb-0.5 font-mono text-[0.5rem] font-bold leading-[1.15] tracking-[0.18em] text-oliva">{{
+            marca().secundaria
+          }}</span>
+        }
+      </a>
+      <p class="etiqueta hidden text-oliva sm:block">Gestionar mi cita</p>
+      @if (cita(); as cita) {
+        <a [href]="whatsappNegocio()" target="_blank" rel="noopener" class="btn btn-linea btn-sm">
+          <app-icono nombre="whatsapp" [tamano]="16" />
+          <span class="hidden sm:inline">¿Dudas?</span> WhatsApp
+        </a>
+      } @else {
+        <a [routerLink]="['/b', slug(), 'reservar']" class="btn btn-linea btn-sm">Reservar cita</a>
+      }
+    </div>
+  </header>
+
+  <main id="contenido" class="contenedor py-7 sm:py-10">
+    <div class="mx-auto max-w-3xl">
+      @if (cargando()) {
+        <section
+          class="rounded-[28px] border-2 border-tinta bg-hueso p-8 text-center shadow-bruto sm:p-12"
+          role="status"
+          aria-live="polite"
+        >
+          <span
+            class="mx-auto block h-10 w-10 animate-spin rounded-full border-4 border-tinta border-t-transparent"
+            aria-hidden="true"
+          ></span>
+          <p class="etiqueta mt-4 text-oliva">Cargando tu cita…</p>
+        </section>
+      } @else if (noEncontrado()) {
+        <!-- ===================== ENLACE NO VÁLIDO ===================== -->
+        <section class="anim-subir overflow-hidden rounded-[28px] border-2 border-tinta bg-hueso shadow-bruto">
+          <div
+            class="zona-oscura relative overflow-hidden border-b-2 border-tinta bg-tinta px-5 py-8 text-center text-papel sm:px-8"
+          >
+            <div
+              class="patron-puntos-claro pointer-events-none absolute inset-0 opacity-30"
+              aria-hidden="true"
+            ></div>
+            <div class="relative">
+              <span
+                class="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-tinta bg-ambar text-tinta shadow-[4px_4px_0_0_#f3efe3]"
+              >
+                <app-icono nombre="enlace" [tamano]="28" />
+              </span>
+              <p class="etiqueta mt-4 text-salvia">Mi cita</p>
+              <h1
+                id="titulo-invalido"
+                tabindex="-1"
+                class="mt-1 font-display text-[clamp(2.5rem,8vw,3.7rem)] uppercase leading-[0.9] outline-none"
+              >
+                Enlace no válido
+              </h1>
+            </div>
+          </div>
+          <div class="p-5 text-center sm:p-8">
+            <p class="mx-auto max-w-lg text-[0.95rem] leading-relaxed text-oliva">
+              Este enlace de gestión no existe o ya no está disponible. Si tienes una cita, revisa el
+              enlace que recibiste al reservar.
+            </p>
+            <div class="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+              <a [routerLink]="['/b', slug(), 'reservar']" class="btn btn-lima">
+                <app-icono nombre="calendario" [tamano]="18" />
+                Reservar una cita
+              </a>
+              <a [routerLink]="['/b', slug()]" class="btn btn-linea">Volver al inicio</a>
+            </div>
+          </div>
+        </section>
+      } @else if (error()) {
+        <!-- ===================== ERROR DE CARGA ===================== -->
+        <section class="rounded-[28px] border-2 border-tinta bg-hueso p-6 shadow-bruto sm:p-8">
+          <p class="etiqueta text-oliva">Mi cita</p>
+          <h1 class="mt-1 font-display text-[clamp(2.2rem,7vw,3rem)] uppercase leading-[0.94]">
+            No pudimos cargar tu cita
+          </h1>
+          <p class="alerta-caja alerta-caja-error mt-4" role="alert">
+            <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+            <span>{{ error() }}</span>
+          </p>
+          <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+            <button type="button" class="btn btn-lima" (click)="reintentar()">
+              <app-icono nombre="reiniciar" [tamano]="18" />
+              Reintentar
+            </button>
+            <a [routerLink]="['/b', slug()]" class="btn btn-linea">Volver al inicio</a>
+          </div>
+        </section>
+      } @else if (cita(); as cita) {
+        @if (aviso()) {
+          <div
+            class="mb-4 flex items-start gap-2.5 rounded-2xl border-2 border-tinta bg-lima-suave px-4 py-3 text-sm font-semibold text-tinta"
+            role="status"
+            aria-live="polite"
+          >
+            <app-icono nombre="check" [tamano]="18" class="mt-0.5 shrink-0" />
+            <span>{{ aviso() }}</span>
+          </div>
+        }
+
+        <article class="anim-subir overflow-hidden rounded-[28px] border-2 border-tinta bg-hueso shadow-bruto">
+          <!-- ===================== CABECERA DE LA CITA ===================== -->
+          <header
+            class="zona-oscura grano relative overflow-hidden border-b-2 border-tinta bg-tinta px-5 py-7 text-papel sm:px-8 sm:py-8"
+          >
+            <div
+              class="patron-puntos-claro pointer-events-none absolute inset-0 opacity-30"
+              aria-hidden="true"
+            ></div>
+            <div class="relative">
+              <p class="etiqueta text-salvia">{{ cita.negocio.nombre }} · Mi cita</p>
+              <div class="mt-3 flex flex-wrap items-center gap-3">
+                <span [class]="claseEstado(cita.estado)">
+                  @if (cita.estado === 'EN_ATENCION') {
+                    <span class="punto-vivo" aria-hidden="true"></span>
+                  } @else {
+                    <app-icono [nombre]="iconoEstado(cita.estado)" [tamano]="15" />
+                  }
+                  {{ etiquetaEstado(cita.estado) }}
+                </span>
+              </div>
+              <h1
+                #tituloPrincipal
+                id="titulo-cita"
+                tabindex="-1"
+                class="mt-3 font-display text-[clamp(2.5rem,8vw,3.8rem)] uppercase leading-[0.9] outline-none"
+              >
+                {{ tituloHero(cita) }}
+              </h1>
+              <p class="mt-3 max-w-xl text-sm leading-relaxed text-salvia sm:text-[0.95rem]">
+                {{ subtextoHero(cita) }}
+              </p>
+
+              @if (cita.estado === 'PENDIENTE' && cita.retencionHasta) {
+                <div
+                  class="mt-4 flex items-start gap-2.5 rounded-2xl border-2 border-tinta bg-ambar px-4 py-3 text-sm leading-snug text-tinta"
+                  role="note"
+                >
+                  <app-icono nombre="reloj" [tamano]="18" class="mt-0.5 shrink-0" />
+                  <p>
+                    <strong class="font-bold">Tu hora está retenida hasta el {{ fechaRetencion(cita) }}.</strong>
+                    Si el negocio no confirma a tiempo, la hora se libera automáticamente.
+                  </p>
+                </div>
+              }
+            </div>
+          </header>
+
+          <div class="p-5 sm:p-8">
+            <!-- ===================== DETALLE ===================== -->
+            <dl class="overflow-hidden rounded-2xl border-2 border-tinta bg-white">
+              <div class="gestion-fila">
+                <dt class="etiqueta-sm text-oliva">Servicio</dt>
+                <dd class="text-right text-[0.95rem] font-semibold leading-snug">
+                  {{ cita.servicioNombre }}
+                  <span class="font-normal text-oliva">· {{ cita.duracionMin }} min</span>
+                </dd>
+              </div>
+              <div class="gestion-fila">
+                <dt class="etiqueta-sm text-oliva">Barbero</dt>
+                <dd class="text-right text-[0.95rem] font-semibold leading-snug">{{ cita.barberoNombre }}</dd>
+              </div>
+              <div class="gestion-fila">
+                <dt class="etiqueta-sm text-oliva">Fecha</dt>
+                <dd class="text-right text-[0.95rem] font-semibold leading-snug">{{ fechaCita(cita) }}</dd>
+              </div>
+              <div class="gestion-fila">
+                <dt class="etiqueta-sm text-oliva">Horario</dt>
+                <dd class="text-right text-[0.95rem] font-semibold leading-snug">{{ rangoCita(cita) }}</dd>
+              </div>
+              <div class="gestion-fila">
+                <dt class="etiqueta-sm text-oliva">A nombre de</dt>
+                <dd class="text-right text-[0.95rem] font-semibold leading-snug">{{ cita.clienteNombre }}</dd>
+              </div>
+              <div class="gestion-fila">
+                <dt class="etiqueta-sm text-oliva">Precio</dt>
+                <dd class="text-right text-[0.95rem] font-semibold leading-snug">
+                  {{ formatearSoles(cita.precio) }}
+                  <span class="block text-[0.78rem] font-normal text-oliva">Pagas en el local</span>
+                </dd>
+              </div>
+              <div class="gestion-fila">
+                <dt class="etiqueta-sm text-oliva">Dirección</dt>
+                <dd class="text-right text-[0.95rem] font-semibold leading-snug">
+                  {{ cita.negocio.direccion }}
+                  <a
+                    [href]="urlMapaCita(cita)"
+                    target="_blank"
+                    rel="noopener"
+                    class="mt-1 inline-flex min-h-9 items-center gap-1.5 text-[0.8rem] font-semibold text-tinta underline underline-offset-4"
+                  >
+                    <app-icono nombre="ruta" [tamano]="15" />
+                    Cómo llegar
+                  </a>
+                </dd>
+              </div>
+            </dl>
+
+            <!-- ===================== ACCIONES ===================== -->
+            @if (cita.puedeReprogramar || cita.puedeCancelar) {
+              <div class="mt-5 grid gap-3 sm:grid-cols-2">
+                @if (cita.puedeReprogramar) {
+                  <button type="button" class="btn btn-tinta w-full" (click)="abrirReprogramar()">
+                    <app-icono nombre="calendario" [tamano]="19" />
+                    Reprogramar cita
+                  </button>
+                }
+                @if (cita.puedeCancelar) {
+                  <button type="button" class="btn btn-linea w-full text-ladrillo" (click)="abrirCancelar()">
+                    <app-icono nombre="cerrar" [tamano]="18" />
+                    Cancelar cita
+                  </button>
+                }
+              </div>
+              <p class="mt-3 flex items-start gap-2 text-[0.82rem] leading-snug text-oliva">
+                <app-icono nombre="info" [tamano]="15" class="mt-0.5 shrink-0" />
+                <span>
+                  Puedes reprogramar o cancelar en línea hasta la ventana permitida antes de tu cita
+                  (hora de Lima).
+                </span>
+              </p>
+            } @else if (sinAccionesEnLinea()) {
+              <div class="alerta-caja alerta-caja-aviso mt-5" role="status">
+                <app-icono nombre="reloj" [tamano]="18" class="mt-0.5 shrink-0" />
+                <div class="min-w-0">
+                  <p class="font-semibold">Ya no puedes reprogramar ni cancelar esta cita en línea.</p>
+                  <p class="mt-1">Contacta al negocio por WhatsApp para coordinar un cambio.</p>
+                  <a
+                    [href]="whatsappNegocio()"
+                    target="_blank"
+                    rel="noopener"
+                    class="btn btn-tinta btn-sm mt-3"
+                  >
+                    <app-icono nombre="whatsapp" [tamano]="16" />
+                    Escribir por WhatsApp
+                  </a>
+                </div>
+              </div>
+            } @else {
+              <div
+                class="mt-5 rounded-2xl border-2 border-dashed border-tinta/30 bg-papel px-4 py-4 text-sm leading-relaxed text-oliva"
+              >
+                <p class="font-semibold text-tinta">
+                  @switch (cita.estado) {
+                    @case ('COMPLETADA') {
+                      Servicio completado. ¡Gracias por tu visita!
+                    }
+                    @case ('CANCELADA') {
+                      Esta cita fue cancelada.
+                    }
+                    @case ('EXPIRADA') {
+                      La reserva expiró sin confirmación.
+                    }
+                    @case ('NO_ASISTIO') {
+                      Esta cita quedó como no asistida.
+                    }
+                    @default {
+                      Esta cita ya no está activa.
+                    }
+                  }
+                </p>
+                <p class="mt-1">¿Quieres otra hora? Reserva de nuevo en pocos pasos.</p>
+                <a
+                  [routerLink]="['/b', cita.negocio.slug, 'reservar']"
+                  class="btn btn-lima btn-sm mt-3"
+                >
+                  <app-icono nombre="calendario" [tamano]="16" />
+                  Reservar de nuevo
+                </a>
+              </div>
+            }
+
+            <!-- ===================== OPCIONES ===================== -->
+            <div class="mt-6 border-t-2 border-dashed border-tinta/15 pt-5">
+              <p class="etiqueta text-oliva">Más opciones</p>
+              <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                <a [href]="urlCalendario(token())" download class="btn btn-linea w-full">
+                  <app-icono nombre="calendario" [tamano]="18" />
+                  Descargar .ics
+                </a>
+                <a [href]="whatsappNegocio()" target="_blank" rel="noopener" class="btn btn-linea w-full">
+                  <app-icono nombre="whatsapp" [tamano]="18" />
+                  WhatsApp del negocio
+                </a>
+                <button type="button" class="btn btn-linea w-full" (click)="copiarLink()">
+                  <app-icono nombre="enlace" [tamano]="18" />
+                  Copiar link de gestión
+                </button>
+                <button type="button" class="btn btn-linea w-full" (click)="compartir()">
+                  <app-icono nombre="diagonal" [tamano]="18" />
+                  Compartir cita
+                </button>
+              </div>
+              <p class="mt-2 text-[0.8rem] leading-snug text-oliva">
+                Este enlace es personal: guardalo para reprogramar o cancelar dentro de la ventana
+                permitida. El .ics solo sirve para agregar la cita a tu calendario.
+              </p>
+              <div class="mt-4 flex flex-col items-start justify-between gap-2 text-[0.84rem] sm:flex-row sm:items-center">
+                <a
+                  [routerLink]="['/b', cita.negocio.slug, 'reservar']"
+                  class="inline-flex min-h-11 items-center font-semibold text-tinta underline underline-offset-4"
+                  >Reservar otra cita</a
+                >
+                <a
+                  [routerLink]="['/b', cita.negocio.slug]"
+                  class="inline-flex min-h-11 items-center font-semibold text-oliva underline underline-offset-4"
+                  >Volver al inicio</a
+                >
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- ===================== DIÁLOGO: REPROGRAMAR ===================== -->
+        <dialog
+          #dlgReprog
+          class="modal-cita"
+          (click)="cerrarReprogramarSiFondo($event)"
+          (close)="alCerrarReprogramar()"
+          aria-labelledby="titulo-reprog"
+        >
+          <div class="modal-cita-panel">
+            <header class="modal-cita-cabecera">
+              <div>
+                <p class="etiqueta text-oliva">Reprogramar</p>
+                  <h2
+                    #tituloReprog
+                    id="titulo-reprog"
+                    tabindex="-1"
+                    class="mt-0.5 font-display text-[1.9rem] uppercase leading-none outline-none"
+                  >
+                    Elige nueva fecha y hora
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-linea btn-icono-sm shrink-0"
+                  (click)="cerrarReprogramar()"
+                  [disabled]="enviandoReprog()"
+                  aria-label="Cerrar reprogramación"
+                >
+                  <app-icono nombre="cerrar" [tamano]="18" />
+                </button>
+              </header>
+
+              <div class="modal-cita-cuerpo">
+                <div class="rounded-2xl border-2 border-tinta bg-white px-4 py-3 text-sm">
+                  <p class="font-semibold">
+                    {{ cita.servicioNombre }} · {{ cita.duracionMin }} min · {{ cita.barberoNombre }}
+                  </p>
+                  <p class="mt-0.5 text-oliva">Actualmente: {{ fechaCita(cita) }} · {{ rangoCita(cita) }}</p>
+                </div>
+
+                @if (errorReprog()) {
+                  <p class="alerta-caja alerta-caja-error mt-4" role="alert">
+                    <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+                    <span>{{ errorReprog() }}</span>
+                  </p>
+                }
+
+                @if (cita.puedeReprogramar) {
+                  <div class="campo mt-4">
+                    <label for="reprog-fecha" class="campo-label">Nueva fecha</label>
+                    <input
+                      id="reprog-fecha"
+                      type="date"
+                      class="input"
+                      [min]="hoyLima()"
+                      [max]="maxFecha()"
+                      [value]="fechaReprog()"
+                      [disabled]="enviandoReprog()"
+                      (change)="alCambiarFechaReprogramar($event)"
+                    />
+                    <p class="ayuda">
+                      Elige una fecha desde hoy (hora de Lima). Solo se muestran horas libres dentro
+                      del horario y el horizonte de reserva.
+                    </p>
+                  </div>
+
+                  <div class="mt-5">
+                    <p class="campo-label" id="etiqueta-horas-reprog">Horas disponibles</p>
+                    @if (cargandoHoras()) {
+                      <div
+                        class="mt-2.5 flex items-center gap-2.5 rounded-2xl border-[1.5px] border-tinta/15 bg-papel px-4 py-4 text-sm text-oliva"
+                        role="status"
+                        aria-live="polite"
+                      >
+                        <span class="cargando-spinner" aria-hidden="true"></span>
+                        Buscando horas disponibles…
+                      </div>
+                    } @else if (errorHoras()) {
+                      <div class="alerta-caja alerta-caja-error mt-2.5" role="alert">
+                        <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+                        <div class="min-w-0">
+                          <p>{{ errorHoras() }}</p>
+                          <button type="button" class="btn-texto mt-1" (click)="cargarHorasReprogramar()">
+                            Reintentar
+                          </button>
+                        </div>
+                      </div>
+                    } @else if (horasReprog().length === 0) {
+                      <div
+                        class="mt-2.5 rounded-2xl border-2 border-dashed border-tinta/30 bg-papel px-4 py-4 text-sm leading-relaxed text-oliva"
+                        role="status"
+                      >
+                        <p class="font-semibold text-tinta">No hay horas disponibles para este día.</p>
+                        <p class="mt-1">Prueba con otra fecha.</p>
+                      </div>
+                    } @else {
+                      <div
+                        class="mt-2.5 grid grid-cols-3 gap-2.5 sm:grid-cols-4"
+                        role="group"
+                        aria-labelledby="etiqueta-horas-reprog"
+                      >
+                        @for (h of horasReprog(); track h) {
+                          <button
+                            type="button"
+                            class="hora-chip"
+                            [class.hora-chip-activa]="horaReprog() === h"
+                            [attr.aria-pressed]="horaReprog() === h"
+                            [disabled]="enviandoReprog()"
+                            (click)="seleccionarHoraReprogramar(h)"
+                          >
+                            {{ h }}
+                          </button>
+                        }
+                      </div>
+                    }
+                  </div>
+
+                  <p class="mt-4 flex items-start gap-2 text-[0.82rem] leading-snug text-oliva">
+                    <app-icono nombre="info" [tamano]="15" class="mt-0.5 shrink-0" />
+                    <span>
+                      @if (cita.estado === 'PENDIENTE') {
+                        Tu reserva sigue pendiente de confirmación y se renueva el tiempo de retención.
+                      } @else {
+                        Tu cita sigue confirmada en la nueva hora.
+                      }
+                    </span>
+                  </p>
+                } @else {
+                  <div class="alerta-caja alerta-caja-aviso mt-4" role="status">
+                    <app-icono nombre="reloj" [tamano]="18" class="mt-0.5 shrink-0" />
+                    <span>Ya no puedes reprogramar esta cita en línea. Contacta al negocio por WhatsApp.</span>
+                  </div>
+                  <a
+                    [href]="whatsappNegocio()"
+                    target="_blank"
+                    rel="noopener"
+                    class="btn btn-lima mt-3 w-full"
+                  >
+                    <app-icono nombre="whatsapp" [tamano]="18" />
+                    Escribir por WhatsApp
+                  </a>
+                }
+              </div>
+
+              <footer class="modal-cita-pie">
+                <button
+                  type="button"
+                  class="btn btn-linea"
+                  (click)="cerrarReprogramar()"
+                  [disabled]="enviandoReprog()"
+                >
+                  Volver
+                </button>
+                @if (cita.puedeReprogramar) {
+                  <button
+                    type="button"
+                    class="btn btn-lima"
+                    (click)="confirmarReprogramar()"
+                    [disabled]="!horaReprog() || cargandoHoras() || enviandoReprog()"
+                  >
+                    @if (enviandoReprog()) {
+                      <span class="cargando-spinner" aria-hidden="true"></span>
+                      Guardando…
+                    } @else {
+                      <app-icono nombre="check" [tamano]="18" />
+                      Confirmar nueva hora
+                    }
+                  </button>
+                }
+              </footer>
+            </div>
+        </dialog>
+
+        <!-- ===================== DIÁLOGO: CANCELAR ===================== -->
+        <dialog
+          #dlgCancel
+          class="modal-cita"
+          (click)="cerrarCancelarSiFondo($event)"
+          (close)="alCerrarCancelar()"
+          aria-labelledby="titulo-cancel"
+        >
+          <div class="modal-cita-panel">
+            <header class="modal-cita-cabecera">
+              <div>
+                <p class="etiqueta text-oliva">Cancelar cita</p>
+                  <h2
+                    #tituloCancel
+                    id="titulo-cancel"
+                    tabindex="-1"
+                    class="mt-0.5 font-display text-[1.9rem] uppercase leading-none outline-none"
+                  >
+                    ¿Cancelar tu cita?
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-linea btn-icono-sm shrink-0"
+                  (click)="cerrarCancelar()"
+                  [disabled]="enviandoCancel()"
+                  aria-label="Cerrar cancelación"
+                >
+                  <app-icono nombre="cerrar" [tamano]="18" />
+                </button>
+              </header>
+
+              <div class="modal-cita-cuerpo">
+                <div class="rounded-2xl border-2 border-tinta bg-white px-4 py-3 text-sm">
+                  <p class="font-semibold">
+                    {{ cita.servicioNombre }} · {{ cita.duracionMin }} min · {{ cita.barberoNombre }}
+                  </p>
+                  <p class="mt-0.5 text-oliva">{{ fechaCita(cita) }} · {{ rangoCita(cita) }}</p>
+                </div>
+
+                @if (errorCancel()) {
+                  <p class="alerta-caja alerta-caja-error mt-4" role="alert">
+                    <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+                    <span>{{ errorCancel() }}</span>
+                  </p>
+                }
+
+                @if (cita.puedeCancelar) {
+                  <div class="alerta-caja alerta-caja-aviso mt-4" role="note">
+                    <app-icono nombre="alerta" [tamano]="18" class="mt-0.5 shrink-0" />
+                    <span>
+                      Al cancelar se libera tu horario y esta acción no se puede deshacer.
+                    </span>
+                  </div>
+
+                  <div class="campo mt-4">
+                    <label for="cancel-motivo" class="campo-label">
+                      Motivo
+                      <span class="campo-opcional">Opcional</span>
+                    </label>
+                    <textarea
+                      id="cancel-motivo"
+                      class="input"
+                      rows="3"
+                      maxlength="150"
+                      placeholder="Cuéntanos brevemente por qué cancelas"
+                      [value]="motivo()"
+                      [disabled]="enviandoCancel()"
+                      (input)="alCambiarMotivo($event)"
+                    ></textarea>
+                    <p class="ayuda">
+                      Máximo 150 caracteres. Lo compartimos con el negocio para mejorar la atención.
+                    </p>
+                  </div>
+                } @else {
+                  <div class="alerta-caja alerta-caja-aviso mt-4" role="status">
+                    <app-icono nombre="reloj" [tamano]="18" class="mt-0.5 shrink-0" />
+                    <span>Ya no puedes cancelar esta cita en línea. Contacta al negocio por WhatsApp.</span>
+                  </div>
+                  <a
+                    [href]="whatsappNegocio()"
+                    target="_blank"
+                    rel="noopener"
+                    class="btn btn-lima mt-3 w-full"
+                  >
+                    <app-icono nombre="whatsapp" [tamano]="18" />
+                    Escribir por WhatsApp
+                  </a>
+                }
+              </div>
+
+              <footer class="modal-cita-pie">
+                <button
+                  type="button"
+                  class="btn btn-linea"
+                  (click)="cerrarCancelar()"
+                  [disabled]="enviandoCancel()"
+                >
+                  Volver
+                </button>
+                @if (cita.puedeCancelar) {
+                  <button
+                    type="button"
+                    class="btn btn-peligro"
+                    (click)="confirmarCancelar()"
+                    [disabled]="enviandoCancel()"
+                  >
+                    @if (enviandoCancel()) {
+                      <span class="cargando-spinner" aria-hidden="true"></span>
+                      Cancelando…
+                    } @else {
+                      <app-icono nombre="cerrar" [tamano]="18" />
+                      Sí, cancelar mi cita
+                    }
+                  </button>
+                }
+              </footer>
+            </div>
+        </dialog>
+      }
+    </div>
+  </main>
+
+  <footer
+    class="border-t border-tinta/10 py-6 text-center font-mono text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-oliva"
+  >
+    @if (cita(); as cita) {
+      {{ cita.negocio.nombre }} · {{ cita.negocio.direccion }}
+    } @else {
+      Gestión de cita · Barbería
+    }
+  </footer>
+</div>

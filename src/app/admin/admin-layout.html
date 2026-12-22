@@ -1,0 +1,277 @@
+<div class="admin-shell min-h-dvh bg-papel text-tinta">
+  <!-- ===================== SIDEBAR (desktop) ===================== -->
+  <aside class="admin-sidebar zona-oscura" aria-label="Panel de administración">
+    <div class="flex items-center gap-3">
+      <app-badge-marca [tamano]="54" />
+      <a
+        routerLink="/admin/agenda"
+        class="block text-papel"
+        aria-label="Brooklyn Barbería 2.0, panel de agenda"
+      >
+        <span class="block font-display text-[1.9rem] leading-[0.9] tracking-[0.02em]"
+          >BROOKLYN</span
+        >
+        <span
+          class="mt-1 block font-mono text-[0.54rem] font-bold tracking-[0.22em] text-lima uppercase"
+          >Barbería 2.0</span
+        >
+      </a>
+    </div>
+
+    <p
+      class="mt-6 inline-flex w-fit items-center gap-2 rounded-full border border-white/15 px-2.5 py-1 font-mono text-[0.56rem] font-bold tracking-[0.14em] text-salvia uppercase"
+    >
+      <span class="punto-vivo text-lima"></span>
+      Panel · Demo
+    </p>
+
+    <nav class="mt-7 flex-1" aria-label="Secciones del panel">
+      <p class="sidebar-grupo">Operación</p>
+      <ul class="mt-2 space-y-1">
+        <li>
+          <a
+            routerLink="/admin/agenda"
+            routerLinkActive="sidebar-link-activo"
+            ariaCurrentWhenActive="page"
+            class="sidebar-link"
+          >
+            <app-icono nombre="calendario" [tamano]="18" />
+            Agenda
+          </a>
+        </li>
+        <li>
+          <a
+            routerLink="/admin/clientes"
+            routerLinkActive="sidebar-link-activo"
+            ariaCurrentWhenActive="page"
+            class="sidebar-link"
+          >
+            <app-icono nombre="usuarios" [tamano]="18" />
+            Clientes
+          </a>
+        </li>
+        <li>
+          <a
+            routerLink="/admin/fidelidad"
+            routerLinkActive="sidebar-link-activo"
+            ariaCurrentWhenActive="page"
+            class="sidebar-link"
+          >
+            <app-icono nombre="tarjeta" [tamano]="18" />
+            Fidelidad
+          </a>
+        </li>
+        <li>
+          <a
+            routerLink="/admin/escanear"
+            routerLinkActive="sidebar-link-activo"
+            ariaCurrentWhenActive="page"
+            class="sidebar-link"
+          >
+            <app-icono nombre="qr" [tamano]="18" />
+            Escanear tarjeta
+          </a>
+        </li>
+      </ul>
+
+      <p class="sidebar-grupo mt-6">Configuración</p>
+      <ul class="mt-2 space-y-1">
+        <li>
+          <a
+            routerLink="/admin/servicios"
+            routerLinkActive="sidebar-link-activo"
+            ariaCurrentWhenActive="page"
+            class="sidebar-link"
+          >
+            <app-icono nombre="tijera" [tamano]="18" />
+            Servicios y equipo
+          </a>
+        </li>
+        <li>
+          <a
+            routerLink="/admin/horarios"
+            routerLinkActive="sidebar-link-activo"
+            ariaCurrentWhenActive="page"
+            class="sidebar-link"
+          >
+            <app-icono nombre="horario" [tamano]="18" />
+            Horarios
+          </a>
+        </li>
+      </ul>
+
+      <p class="sidebar-grupo mt-6">Canales</p>
+      <ul class="mt-2 space-y-1">
+        <li>
+          <a
+            routerLink="/admin/pantallas"
+            routerLinkActive="sidebar-link-activo"
+            ariaCurrentWhenActive="page"
+            class="sidebar-link"
+          >
+            <app-icono nombre="tv" [tamano]="18" />
+            Pantalla TV
+          </a>
+        </li>
+        <li>
+          <a routerLink="/b/brooklyn" target="_blank" rel="noopener" class="sidebar-link">
+            <app-icono nombre="inicio" [tamano]="18" />
+            Ver sitio
+            <app-icono nombre="diagonal" [tamano]="13" class="ml-auto opacity-60" />
+            <span class="sr-only">(se abre en una pestaña nueva)</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+    <div class="mt-6 border-t border-white/10 pt-3">
+      <div class="sidebar-usuario">
+        <span class="sidebar-avatar" aria-hidden="true">{{ inicial() }}</span>
+        <span class="min-w-0">
+          <span class="block truncate text-sm font-semibold text-papel">{{
+            usuario()?.nombre
+          }}</span>
+          <span class="block font-mono text-[0.54rem] tracking-[0.1em] text-salvia uppercase">
+            Sesión de administrador
+          </span>
+        </span>
+      </div>
+      <button
+        type="button"
+        class="sidebar-link sidebar-link-salir"
+        (click)="cerrarSesion()"
+        [disabled]="cerrando()"
+      >
+        <app-icono nombre="salir" [tamano]="18" />
+        {{ cerrando() ? 'Cerrando sesión…' : 'Cerrar sesión' }}
+      </button>
+      <p class="mt-2 px-3 font-mono text-[0.54rem] tracking-[0.1em] text-salvia/80 uppercase">
+        Agenda, clientes, fidelidad, pantalla TV y equipo reales
+      </p>
+    </div>
+  </aside>
+
+  <!-- ===================== TOPBAR (mobile / tablet) ===================== -->
+  <header class="admin-topbar zona-oscura lg:hidden">
+    <div class="flex items-center justify-between gap-3">
+      <a
+        routerLink="/admin/agenda"
+        class="flex items-center gap-2 text-papel"
+        aria-label="Brooklyn Barbería 2.0, panel de agenda"
+      >
+        <app-badge-marca [tamano]="34" />
+        <span class="font-display text-[1.4rem] leading-none">BROOKLYN</span>
+        <span class="font-mono text-[0.52rem] font-bold tracking-[0.16em] text-lima uppercase"
+          >Panel</span
+        >
+      </a>
+    </div>
+
+    <div class="topbar-usuario">
+      <span class="flex min-w-0 items-center gap-2">
+        <span class="sidebar-avatar sidebar-avatar-sm" aria-hidden="true">{{ inicial() }}</span>
+        <span class="min-w-0">
+          <span class="block truncate text-xs font-semibold text-papel">{{
+            usuario()?.nombre
+          }}</span>
+          <span class="block font-mono text-[0.5rem] tracking-[0.1em] text-salvia uppercase">
+            Administrador
+          </span>
+        </span>
+      </span>
+      <button
+        type="button"
+        class="topbar-link topbar-salir"
+        (click)="cerrarSesion()"
+        [disabled]="cerrando()"
+      >
+        <app-icono nombre="salir" [tamano]="15" />
+        {{ cerrando() ? 'Cerrando…' : 'Cerrar sesión' }}
+      </button>
+    </div>
+
+    <nav
+      class="-mx-1 mt-3 flex items-center gap-1 overflow-x-auto pb-1"
+      aria-label="Secciones del panel (móvil)"
+    >
+      <a
+        routerLink="/admin/agenda"
+        routerLinkActive="topbar-link-activo"
+        ariaCurrentWhenActive="page"
+        class="topbar-link"
+      >
+        <app-icono nombre="calendario" [tamano]="16" />
+        Agenda
+      </a>
+      <a
+        routerLink="/admin/servicios"
+        routerLinkActive="topbar-link-activo"
+        ariaCurrentWhenActive="page"
+        class="topbar-link"
+      >
+        <app-icono nombre="tijera" [tamano]="16" />
+        Servicios
+      </a>
+      <a
+        routerLink="/admin/horarios"
+        routerLinkActive="topbar-link-activo"
+        ariaCurrentWhenActive="page"
+        class="topbar-link"
+      >
+        <app-icono nombre="horario" [tamano]="16" />
+        Horarios
+      </a>
+      <a
+        routerLink="/admin/clientes"
+        routerLinkActive="topbar-link-activo"
+        ariaCurrentWhenActive="page"
+        class="topbar-link"
+      >
+        <app-icono nombre="usuarios" [tamano]="16" />
+        Clientes
+      </a>
+      <a
+        routerLink="/admin/fidelidad"
+        routerLinkActive="topbar-link-activo"
+        ariaCurrentWhenActive="page"
+        class="topbar-link"
+      >
+        <app-icono nombre="tarjeta" [tamano]="16" />
+        Fidelidad
+      </a>
+      <a
+        routerLink="/admin/escanear"
+        routerLinkActive="topbar-link-activo"
+        ariaCurrentWhenActive="page"
+        class="topbar-link"
+      >
+        <app-icono nombre="qr" [tamano]="16" />
+        Escanear
+      </a>
+      <a
+        routerLink="/admin/pantallas"
+        routerLinkActive="topbar-link-activo"
+        ariaCurrentWhenActive="page"
+        class="topbar-link"
+      >
+        <app-icono nombre="tv" [tamano]="16" />
+        Pantalla TV
+      </a>
+      <a routerLink="/b/brooklyn" target="_blank" rel="noopener" class="topbar-link">
+        <app-icono nombre="inicio" [tamano]="16" />
+        Ver sitio
+      </a>
+    </nav>
+  </header>
+
+  <!-- ===================== CONTENIDO ===================== -->
+  <div class="min-w-0">
+    <main id="contenido">
+      <router-outlet />
+    </main>
+  </div>
+
+  @if (usuario()?.rol === 'DUENO') {
+    <app-aviso-reservas rol="admin" />
+  }
+</div>

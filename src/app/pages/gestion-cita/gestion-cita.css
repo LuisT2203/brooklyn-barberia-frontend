@@ -1,0 +1,58 @@
+:host {
+  display: block;
+}
+
+.gestion-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.75rem;
+  border: 1.5px solid var(--color-tinta);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.gestion-pill-pendiente {
+  background: var(--color-ambar);
+  color: var(--color-tinta);
+}
+
+.gestion-pill-confirmada {
+  background: #fff;
+  color: var(--color-tinta);
+}
+
+.gestion-pill-atencion {
+  background: var(--color-lima);
+  color: var(--color-tinta);
+}
+
+.gestion-pill-cerrada {
+  border-color: var(--color-oliva);
+  background: var(--color-niebla);
+  color: var(--color-oliva);
+}
+
+.gestion-fila {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-tinta) 10%, transparent);
+}
+
+.gestion-fila:last-child {
+  border-bottom: 0;
+}
+
+@media (min-width: 640px) {
+  .gestion-fila {
+    padding: 0.85rem 1.25rem;
+  }
+}

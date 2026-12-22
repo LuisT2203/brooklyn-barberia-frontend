@@ -1,0 +1,299 @@
+@if (modo() === 'sin-token' || modo() === 'no-vinculada') {
+  <!-- ===================== /tv sin token o token inválido/vencido ===================== -->
+  <main class="tv-solo zona-oscura" aria-labelledby="tv-sin-token-titulo">
+    <div class="tv-fondo" aria-hidden="true"></div>
+    <section
+      class="relative z-[1] w-full max-w-[42rem] rounded-[clamp(1.2rem,2vw,2rem)] border-[1.5px] border-papel/20 bg-white/5 p-6 text-center shadow-[0_0_80px_-30px_var(--tv-marca)] sm:p-10"
+    >
+      <span
+        class="inline-flex h-16 w-16 items-center justify-center rounded-3xl border-2 border-lima bg-lima text-tinta"
+        aria-hidden="true"
+      >
+        <app-icono nombre="tv" [tamano]="40" />
+      </span>
+      <p class="mt-4 font-mono text-[clamp(0.55rem,1.3vw,0.72rem)] font-bold tracking-[0.2em] text-lima uppercase">
+        Brooklyn · Pantalla TV
+      </p>
+      @if (modo() === 'no-vinculada') {
+        <h1
+          id="tv-sin-token-titulo"
+          class="mt-2.5 font-display text-[clamp(2rem,5vw,3.4rem)] leading-[0.94] break-words text-hueso uppercase"
+        >
+          Pantalla no vinculada o enlace vencido
+        </h1>
+        <p class="mx-auto mt-3.5 max-w-[34rem] text-[clamp(0.88rem,1.5vw,1.05rem)] leading-relaxed text-salvia">
+          Pedile al dueño que genere un enlace nuevo desde el panel
+          (<strong class="font-bold text-papel">Pantalla TV → Rotar enlace</strong>). Esta pantalla
+          vuelve sola si el enlace recupera el acceso.
+        </p>
+      } @else {
+        <h1
+          id="tv-sin-token-titulo"
+          class="mt-2.5 font-display text-[clamp(2rem,5vw,3.4rem)] leading-[0.94] break-words text-hueso uppercase"
+        >
+          Pantalla no vinculada
+        </h1>
+        <p class="mx-auto mt-3.5 max-w-[34rem] text-[clamp(0.88rem,1.5vw,1.05rem)] leading-relaxed text-salvia">
+          Pedile al dueño el enlace de TV desde el panel:
+          <strong class="font-bold text-papel">Pantalla TV → Generar enlace de TV</strong>, y abrí
+          esa dirección en esta pantalla.
+        </p>
+      }
+      <p class="mt-5 font-mono text-[clamp(0.5rem,1.1vw,0.64rem)] font-semibold tracking-[0.14em] text-salvia uppercase">
+        Solo lectura · La agenda se actualiza cada 10 segundos
+      </p>
+    </section>
+  </main>
+} @else if (datos(); as d) {
+  <!-- ===================== TV EN VIVO ===================== -->
+  <main
+    class="tv-root zona-oscura"
+    [style]="estiloMarca()"
+    aria-label="Pantalla TV con la agenda del día"
+  >
+    <div class="tv-fondo" aria-hidden="true"></div>
+
+    <header class="tv-header">
+      <div class="tv-marca-bloque">
+        <span class="tv-logo" aria-hidden="true">
+          @if (d.negocio.logoUrl) {
+            <img [src]="d.negocio.logoUrl" [alt]="''" class="tv-logo-img" />
+          } @else {
+            <span class="tv-logo-inicial">{{ inicialMarca() }}</span>
+          }
+        </span>
+        <div class="tv-marca-textos">
+          <h1 class="tv-marca">{{ d.negocio.nombre }}</h1>
+          <p class="tv-sub">Agenda de hoy · Solo lectura</p>
+        </div>
+      </div>
+      <div class="tv-fecha-bloque">
+        <p class="tv-fecha">{{ fechaCabecera() }}</p>
+        <p class="tv-reloj">
+          <span class="sr-only">Hora actual en Lima:</span>{{ reloj() }}
+        </p>
+      </div>
+    </header>
+
+    <div class="tv-layout" [class.tv-layout--con-video]="youtubeVisible()">
+      @if (youtubeVisible()) {
+        <!-- Opción A: video protagonista a la izquierda, agenda en riel a la derecha -->
+        <aside class="tv-video" aria-label="Video de YouTube de la pantalla">
+          <div class="tv-video-caja">
+            <div class="tv-video-marco">
+              @if (iframeSrc(); as src) {
+                <iframe
+                  class="tv-yt-iframe"
+                  [src]="src"
+                  [title]="tituloIframe()"
+                  allow="autoplay; encrypted-media; picture-in-picture"
+                  allowfullscreen
+                  referrerpolicy="strict-origin-when-cross-origin"
+                ></iframe>
+              }
+            </div>
+
+            <div class="tv-video-pie">
+              <p class="tv-video-etiqueta">
+                YouTube · {{ esPlaylist() ? 'Playlist' : 'Video' }}
+              </p>
+              <p class="tv-video-ayuda">Controles nativos en el reproductor</p>
+            </div>
+          </div>
+        </aside>
+      }
+
+      @if (hayCitas()) {
+        <section
+          class="tv-agenda"
+          [class.tv-agenda--riel]="youtubeVisible()"
+          aria-label="Citas de hoy por barbero"
+        >
+          @if (youtubeVisible()) {
+            <div class="tv-riel-cab">
+              <p class="tv-riel-titulo">Agenda de hoy</p>
+              <p class="tv-riel-conteo">{{ totalCitasEtiqueta() }}</p>
+            </div>
+          }
+          <div
+            [class.tv-grid]="!youtubeVisible()"
+            [class.tv-riel]="youtubeVisible()"
+            [style.--cols]="columnas().length"
+          >
+            @for (col of columnas(); track col.barbero.id) {
+              <article class="tv-col" [class.tv-col-con-atencion]="col.tieneAtencion">
+                <header class="tv-col-cab">
+                  <span class="tv-monograma" [attr.data-tono]="col.tono" aria-hidden="true">{{
+                    col.inicial
+                  }}</span>
+                  <div class="tv-marca-textos">
+                    <h2 class="tv-barbero">{{ col.barbero.nombre }}</h2>
+                    <p class="tv-barbero-sub">
+                      {{ col.citas.length }} {{ col.citas.length === 1 ? 'cita' : 'citas' }} hoy
+                    </p>
+                  </div>
+                  @if (col.tieneAtencion) {
+                    <span class="tv-mini-tag">
+                      <span class="tv-punto" aria-hidden="true"></span>
+                      En atención
+                    </span>
+                  }
+                </header>
+
+                <div class="tv-lista">
+                  @for (
+                    cita of col.citas;
+                    track cita.inicio + '|' + cita.barberoId + '|' + cita.clienteNombre + '|' + $index
+                  ) {
+                    <div class="tv-cita" [class.tv-cita-atencion]="cita.estado === 'EN_ATENCION'">
+                      <div class="tv-cita-top">
+                        <span class="tv-cita-hora">
+                          {{ cita.inicio }}<span class="tv-cita-fin">–{{ cita.fin }}</span>
+                        </span>
+                        @if (cita.estado === 'EN_ATENCION') {
+                          <span class="tv-tag-atencion">
+                            <span class="tv-punto" aria-hidden="true"></span>
+                            EN ATENCIÓN
+                          </span>
+                        } @else {
+                          <span class="tv-tag-proxima">Próxima</span>
+                        }
+                      </div>
+                      <p class="tv-cita-cliente">{{ cita.clienteNombre }}</p>
+                      <p class="tv-cita-servicio">{{ cita.servicioNombre }}</p>
+                      @if (!youtubeVisible()) {
+                        <p class="tv-cita-barbero">Barbero: {{ cita.barberoNombre }}</p>
+                      }
+                    </div>
+                  } @empty {
+                    <div class="tv-vacio-col">Sin citas próximas</div>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        </section>
+      } @else if (youtubeVisible()) {
+        <!-- Con YouTube y sin citas: el video sigue protagonista y el riel muestra el estado vacío -->
+        <section class="tv-vacio-riel" aria-live="polite">
+          <div class="tv-vacio-riel-centro">
+            <span class="tv-vacio-logo tv-vacio-logo--riel" aria-hidden="true">
+              @if (d.negocio.logoUrl) {
+                <img [src]="d.negocio.logoUrl" [alt]="''" class="tv-logo-img" />
+              } @else {
+                <span>{{ inicialMarca() }}</span>
+              }
+            </span>
+            <p class="tv-vacio-marca tv-vacio-marca--riel">{{ d.negocio.nombre }}</p>
+            <h2 class="tv-vacio-titulo tv-vacio-titulo--riel">No hay citas para hoy</h2>
+            <p class="tv-vacio-texto tv-vacio-texto--riel">
+              Reservá tu cita en línea y llegá directo a la silla.
+            </p>
+            <div class="tv-vacio-qr tv-vacio-qr--riel">
+              <app-qr
+                [texto]="urlReserva()"
+                etiqueta="Código QR para reservar una cita"
+                [resolucion]="360"
+              />
+            </div>
+            <p class="tv-vacio-riel-pie">Escaneá para reservar</p>
+          </div>
+        </section>
+      } @else {
+        <section class="tv-vacio-total" aria-live="polite">
+          <div class="tv-vacio-centro">
+            <span class="tv-vacio-logo" aria-hidden="true">
+              @if (d.negocio.logoUrl) {
+                <img [src]="d.negocio.logoUrl" [alt]="''" class="tv-logo-img" />
+              } @else {
+                <span>{{ inicialMarca() }}</span>
+              }
+            </span>
+            <p class="tv-vacio-marca">{{ d.negocio.nombre }}</p>
+            <h2 class="tv-vacio-titulo">No hay citas para hoy</h2>
+            <p class="tv-vacio-texto">Reservá tu cita en línea y llegá directo a la silla.</p>
+            <div class="tv-vacio-qr">
+              <app-qr
+                [texto]="urlReserva()"
+                etiqueta="Código QR para reservar una cita"
+                [resolucion]="640"
+              />
+            </div>
+            <p class="tv-vacio-link">
+              Reservá tu cita en <strong>{{ textoLinkReserva() }}</strong>
+            </p>
+          </div>
+        </section>
+      }
+    </div>
+
+    <footer class="tv-footer">
+      <div class="tv-footer-reserva">
+        <span class="tv-footer-etiqueta">Reservá tu cita en</span>
+        <span class="tv-footer-link">{{ textoLinkReserva() }}</span>
+      </div>
+      <p class="tv-footer-medio">{{ d.negocio.nombre }} · Solo lectura</p>
+      <div class="tv-footer-qr-wrap">
+        <div class="tv-footer-qr">
+          <app-qr
+            [texto]="urlReserva()"
+            etiqueta="Código QR para reservar una cita"
+            [resolucion]="320"
+          />
+        </div>
+        <div class="tv-footer-qr-texto">
+          <p class="tv-footer-qr-titulo">Escaneá para reservar</p>
+          @if (reconectando()) {
+            <p class="tv-reconectando" role="status" aria-live="polite">
+              <span class="tv-spinner" aria-hidden="true"></span>
+              Reconectando…
+            </p>
+          } @else {
+            <p class="tv-en-linea">
+              <span class="tv-punto" aria-hidden="true"></span>
+              En vivo · Solo lectura
+            </p>
+          }
+        </div>
+      </div>
+    </footer>
+  </main>
+} @else {
+  <!-- ===================== Primera carga / reconexión sin datos ===================== -->
+  <main class="tv-solo zona-oscura" aria-labelledby="tv-cargando-titulo">
+    <div class="tv-fondo" aria-hidden="true"></div>
+    <section
+      class="relative z-[1] w-full max-w-[42rem] rounded-[clamp(1.2rem,2vw,2rem)] border-[1.5px] border-papel/20 bg-white/5 p-6 text-center shadow-[0_0_80px_-30px_var(--tv-marca)] sm:p-10"
+      role="status"
+      aria-live="polite"
+    >
+      <span
+        class="inline-flex h-16 w-16 items-center justify-center rounded-3xl border-2 border-lima bg-lima text-tinta"
+        aria-hidden="true"
+      >
+        <span class="tv-spinner tv-spinner-grande"></span>
+      </span>
+      @if (reconectando()) {
+        <h1
+          id="tv-cargando-titulo"
+          class="mt-4 font-display text-[clamp(2rem,5vw,3.4rem)] leading-[0.94] break-words text-hueso uppercase"
+        >
+          Reconectando…
+        </h1>
+        <p class="mx-auto mt-3.5 max-w-[34rem] text-[clamp(0.88rem,1.5vw,1.05rem)] leading-relaxed text-salvia">
+          No se pudo contactar al servidor. Se reintenta automáticamente cada 10 segundos.
+        </p>
+      } @else {
+        <h1
+          id="tv-cargando-titulo"
+          class="mt-4 font-display text-[clamp(2rem,5vw,3.4rem)] leading-[0.94] break-words text-hueso uppercase"
+        >
+          Conectando con la pantalla…
+        </h1>
+        <p class="mx-auto mt-3.5 max-w-[34rem] text-[clamp(0.88rem,1.5vw,1.05rem)] leading-relaxed text-salvia">
+          Cargando la agenda de hoy.
+        </p>
+      }
+    </section>
+  </main>
+}

@@ -1,0 +1,35 @@
+:host {
+  display: block;
+}
+
+.escaner-video {
+  display: none;
+  width: 100%;
+  max-height: 22rem;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #0b0c0a;
+}
+
+.escaner-video-activo {
+  display: block;
+}
+
+.escaner-marco-activo {
+  border-color: var(--color-tinta);
+  box-shadow: 0 0 0 3px var(--color-lima);
+}
+
+.escaner-codigo-input {
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+.escaner-codigo-input::placeholder {
+  letter-spacing: 0.28em;
+  font-weight: 600;
+  color: #9a9d92;
+}

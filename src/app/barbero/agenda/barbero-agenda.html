@@ -1,0 +1,541 @@
+<div class="barbero-pagina zona-oscura relative isolate min-h-dvh overflow-x-clip bg-tinta text-papel">
+  <!-- Textura y halo de marca -->
+  <div
+    class="patron-puntos-claro pointer-events-none absolute inset-0 z-0 opacity-25"
+    aria-hidden="true"
+  ></div>
+  <div class="barbero-halo pointer-events-none absolute inset-x-0 top-0 z-0" aria-hidden="true"></div>
+
+  <div class="relative z-10 mx-auto flex min-h-dvh w-full max-w-[31rem] flex-col md:max-w-[70rem]">
+    <!-- ===================== CABECERA COMPACTA ===================== -->
+    <header class="barbero-cabecera sticky top-0 z-30 border-b-2 border-lima bg-tinta/95">
+      <div class="flex items-center justify-between gap-3 px-4 py-3 md:px-8 md:py-3.5">
+        <div class="flex min-w-0 items-center gap-2.5">
+          <app-badge-marca [tamano]="38" />
+          <div class="min-w-0">
+            <p class="font-display text-[1.45rem] leading-none tracking-[0.02em] text-papel">
+              BROOKLYN
+            </p>
+            <p
+              class="mt-0.5 font-mono text-[0.5rem] leading-none font-bold tracking-[0.18em] text-lima uppercase"
+            >
+              Barbería 2.0 · Mi agenda
+            </p>
+          </div>
+        </div>
+        <div class="flex shrink-0 items-center gap-1.5">
+          <a routerLink="/barbero/escanear" class="btn btn-lima btn-sm min-h-11">
+            <app-icono nombre="qr" [tamano]="16" />
+            Escanear
+          </a>
+          <button
+            type="button"
+            class="btn btn-linea btn-sm btn-sobre-oscuro barbero-salir min-h-11 shrink-0"
+            (click)="cerrarSesion()"
+            [disabled]="cerrando()"
+          >
+            <app-icono nombre="salir" [tamano]="16" />
+            {{ cerrando() ? 'Cerrando…' : 'Salir' }}
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main
+      id="contenido"
+      class="flex flex-1 flex-col px-4 pt-5 pb-10 sm:px-6 md:px-8 md:pt-8 md:pb-14"
+    >
+      <div class="barbero-layout">
+        <div class="barbero-lateral">
+          <!-- ===================== SALUDO, FECHA Y NAVEGACIÓN ===================== -->
+          <section aria-labelledby="saludo-titulo">
+            <p class="etiqueta flex flex-wrap items-center gap-x-2 gap-y-1 text-lima">
+              <app-icono nombre="calendario" [tamano]="14" />
+              <span>{{ fechaLarga() }}</span>
+              <span class="text-salvia/70" aria-hidden="true">✦</span>
+              <span class="text-salvia">Hora {{ horaAhora() }} · Lima</span>
+            </p>
+            <h1
+              id="saludo-titulo"
+              class="mt-2.5 font-display text-[clamp(2.75rem,12vw,3.6rem)] leading-[0.88] break-words text-papel uppercase"
+            >
+              Hola, <span class="text-lima">{{ nombreBarbero() }}</span>
+            </h1>
+            <p class="mt-2.5 max-w-md text-sm leading-relaxed text-salvia">
+              Tu día de un vistazo: tus citas, cada cliente y en qué estado va la jornada. Solo ves
+              tu propia agenda.
+            </p>
+            <a
+              routerLink="/barbero/escanear"
+              class="btn btn-lima mt-3 min-h-12 w-full sm:w-auto"
+            >
+              <app-icono nombre="qr" [tamano]="18" />
+              Escanear tarjeta · Registrar visita
+            </a>
+
+            <!-- Navegación de fecha -->
+            <div class="nav-fecha mt-4 rounded-2xl border border-lima/25 bg-carbon/80 p-2.5">
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  class="btn btn-linea btn-icono-sm btn-sobre-oscuro shrink-0"
+                  (click)="irAnterior()"
+                  aria-label="Día anterior"
+                >
+                  <app-icono nombre="flecha-izquierda" [tamano]="17" />
+                </button>
+                <p
+                  class="min-w-0 flex-1 text-center font-mono text-[0.64rem] font-bold tracking-[0.06em] text-papel uppercase"
+                  aria-live="polite"
+                >
+                  {{ fechaCorta() }}
+                  @if (esHoy()) {
+                    <span class="ml-1 rounded-full bg-lima px-1.5 py-0.5 text-tinta">Hoy</span>
+                  }
+                </p>
+                <button
+                  type="button"
+                  class="btn btn-linea btn-icono-sm btn-sobre-oscuro shrink-0"
+                  (click)="irSiguiente()"
+                  aria-label="Día siguiente"
+                >
+                  <app-icono nombre="flecha-derecha" [tamano]="17" />
+                </button>
+              </div>
+              <div class="mt-2 grid grid-cols-7 gap-1.5" role="group" aria-label="Elegir día">
+                @for (dia of tiraDias(); track dia.iso) {
+                  <button
+                    type="button"
+                    class="dia-chip-oscuro"
+                    [class.dia-chip-oscuro-activo]="dia.iso === fecha()"
+                    [class.dia-chip-oscuro-hoy]="dia.esHoy"
+                    [attr.aria-pressed]="dia.iso === fecha()"
+                    [attr.aria-label]="etiquetaDia(dia.iso) + (dia.esHoy ? ' (hoy)' : '')"
+                    (click)="cambiarFecha(dia.iso)"
+                  >
+                    <span class="font-mono text-[0.48rem] font-bold tracking-[0.05em] text-salvia uppercase">
+                      {{ dia.diaSemanaCorto }}
+                    </span>
+                    <span class="font-display text-[1.18rem] leading-none tabular-nums">
+                      {{ dia.diaNumero }}
+                    </span>
+                  </button>
+                }
+              </div>
+              @if (!esHoy()) {
+                <button
+                  type="button"
+                  class="btn btn-linea btn-sm btn-sobre-oscuro mt-2 min-h-11 w-full"
+                  (click)="irHoy()"
+                >
+                  <app-icono nombre="calendario" [tamano]="15" />
+                  Volver a hoy
+                </button>
+              }
+            </div>
+          </section>
+
+          <!-- ===================== RESUMEN DEL DÍA ===================== -->
+          <section class="mt-5 md:mt-0" aria-label="Resumen del día">
+            <div class="resumen-card overflow-hidden rounded-[26px] border-2 border-tinta bg-hueso text-tinta">
+              <div class="grid grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
+                <div class="flex flex-col justify-center border-r-2 border-dashed border-tinta/20 px-4 py-4">
+                  <p class="etiqueta-sm text-oliva">
+                    {{ esHoy() ? 'Citas de hoy' : 'Citas del día' }}
+                  </p>
+                  <p class="mt-1 font-display text-[3.2rem] leading-[0.85] tabular-nums">
+                    {{ total() }}
+                  </p>
+                  <p class="mt-1.5 text-[0.74rem] leading-snug font-semibold text-oliva">
+                    {{ completadas() }}
+                    {{ completadas() === 1 ? 'completada' : 'completadas' }}
+                  </p>
+                </div>
+                <div class="flex min-w-0 flex-col justify-center px-4 py-4">
+                  <p class="etiqueta-sm text-oliva">Próxima cita</p>
+                  @if (proximaCita(); as proxima) {
+                    <p class="mt-1 font-display text-[2.15rem] leading-[0.9] tabular-nums">
+                      {{ horaDeLocal(proxima.inicio) }}
+                    </p>
+                    <p class="mt-1.5 truncate text-sm font-semibold">
+                      {{ proxima.cliente.nombre }} · {{ proxima.servicioNombre }}
+                    </p>
+                    <p class="mt-0.5 font-mono text-[0.6rem] font-bold tracking-[0.08em] text-oliva uppercase">
+                      {{ proxima.duracionMin }} min · {{ horaDeLocal(proxima.inicio) }}–{{
+                        horaDeLocal(proxima.fin)
+                      }}
+                    </p>
+                  } @else if (citaEnAtencion(); as atencion) {
+                    <p class="mt-1 font-display text-[1.7rem] leading-[0.95] uppercase">
+                      En atención
+                    </p>
+                    <p class="mt-1.5 truncate text-sm font-semibold">
+                      {{ atencion.cliente.nombre }} · {{ atencion.servicioNombre }}
+                    </p>
+                    <p class="mt-0.5 font-mono text-[0.6rem] font-bold tracking-[0.08em] text-oliva uppercase">
+                      Desde las {{ horaDeLocal(atencion.inicio) }}
+                    </p>
+                  } @else {
+                    <p class="mt-1.5 text-sm leading-snug font-semibold text-tinta">
+                      Sin más citas por atender
+                    </p>
+                    <p class="mt-1 text-[0.78rem] leading-snug text-oliva">
+                      Cuando el dueño cree una cita o llegue una reserva aparecerá aquí.
+                    </p>
+                  }
+                </div>
+              </div>
+              <div class="flex items-center gap-3 border-t-2 border-dashed border-tinta/15 px-4 py-3">
+                @if (total() > 0) {
+                  <div
+                    class="resumen-barra"
+                    role="progressbar"
+                    aria-label="Citas completadas del día"
+                    aria-valuemin="0"
+                    [attr.aria-valuemax]="total()"
+                    [attr.aria-valuenow]="completadas()"
+                    [attr.aria-valuetext]="completadas() + ' de ' + total() + ' citas completadas'"
+                  >
+                    <span [style.width.%]="porcentaje()"></span>
+                  </div>
+                  <span class="shrink-0 font-mono text-[0.6rem] font-bold tracking-[0.08em] text-oliva uppercase">
+                    {{ completadas() }} / {{ total() }} completadas
+                  </span>
+                } @else {
+                  <span class="font-mono text-[0.6rem] font-bold tracking-[0.08em] text-oliva uppercase">
+                    {{ esHoy() ? 'Sin citas registradas para hoy' : 'Sin citas registradas para este día' }}
+                  </span>
+                }
+              </div>
+            </div>
+          </section>
+
+          <!-- ===================== EN ATENCIÓN AHORA ===================== -->
+          @if (citaEnAtencion(); as atencion) {
+            <div
+              class="barbero-bloqueo-ancho mt-4 flex items-center gap-3 rounded-2xl border-2 border-lima bg-carbon px-4 py-3 text-papel md:mt-0"
+              role="status"
+            >
+              <span class="punto-vivo text-lima" aria-hidden="true"></span>
+              <div class="min-w-0 flex-1">
+                <p class="font-mono text-[0.58rem] font-bold tracking-[0.12em] text-lima uppercase">
+                  En atención ahora
+                </p>
+                <p class="mt-0.5 truncate text-sm font-semibold">
+                  {{ atencion.cliente.nombre }} · {{ atencion.servicioNombre }}
+                </p>
+              </div>
+              <span class="shrink-0 font-display text-[1.65rem] leading-none text-lima tabular-nums">{{
+                horaDeLocal(atencion.inicio)
+              }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="barbero-agenda">
+          <!-- ===================== TIMELINE DEL DÍA ===================== -->
+          <section class="mt-7 md:mt-0" aria-labelledby="agenda-titulo">
+            <div class="flex items-end justify-between gap-3">
+              <div>
+                <p class="etiqueta text-salvia">Tu día</p>
+                <h2
+                  id="agenda-titulo"
+                  class="mt-1 font-display text-[2.1rem] leading-none text-papel uppercase"
+                >
+                  {{ esHoy() ? 'Citas de hoy' : 'Citas del día' }}
+                </h2>
+              </div>
+              @if (cargando() && citas().length > 0) {
+                <span
+                  class="vista-previa shrink-0"
+                  role="status"
+                  aria-live="polite"
+                >
+                  Actualizando…
+                </span>
+              }
+            </div>
+
+            @if (cargando() && citas().length === 0 && !error()) {
+              <div
+                class="mt-5 flex items-center gap-3 rounded-[24px] border-2 border-dashed border-lima/35 bg-carbon px-4 py-5 text-sm text-salvia"
+                role="status"
+                aria-live="polite"
+              >
+                <span class="cargando-spinner cargando-spinner-oscuro" aria-hidden="true"></span>
+                Cargando tus citas…
+              </div>
+            } @else if (error(); as mensaje) {
+              <div
+                class="alerta-barbero mt-5 flex items-start gap-2.5 rounded-[24px] border-2 border-naranja bg-carbon px-4 py-4 text-sm leading-snug text-papel"
+                role="alert"
+              >
+                <app-icono nombre="alerta" [tamano]="19" class="mt-0.5 shrink-0 text-naranja" />
+                <div class="min-w-0">
+                  <p class="font-semibold">No se pudo cargar tu agenda.</p>
+                  <p class="mt-0.5 text-salvia">{{ mensaje }}</p>
+                  <button
+                    type="button"
+                    class="btn btn-linea btn-sm btn-sobre-oscuro mt-3 min-h-11"
+                    (click)="cargar()"
+                  >
+                    <app-icono nombre="reiniciar" [tamano]="15" />
+                    Reintentar
+                  </button>
+                </div>
+              </div>
+            } @else if (vistas().length > 0) {
+              <ol class="linea-tiempo relative mt-5 space-y-4">
+                @for (vista of vistas(); track vista.cita.id; let i = $index) {
+                  <li class="relative pl-6 anim-subir" [style.animation-delay.ms]="i * 55">
+                    <span
+                      class="linea-punto"
+                      [class.linea-punto-proxima]="vista.esProxima"
+                      [class.linea-punto-atencion]="vista.esAtencion"
+                      [class.linea-punto-completada]="vista.cerrada"
+                      aria-hidden="true"
+                    ></span>
+
+                    <article
+                      class="cita-card relative rounded-[24px] border-2 border-tinta bg-hueso p-4 text-tinta"
+                      [class.cita-card-completada]="vista.cerrada"
+                      [class.cita-card-proxima]="vista.esProxima"
+                      [class.cita-card-atencion]="vista.esAtencion"
+                      [attr.aria-labelledby]="'cita-titulo-' + vista.cita.id"
+                    >
+                      <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+                        <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                          <p class="font-display text-[2.2rem] leading-[0.9] tabular-nums">
+                            {{ horaDeLocal(vista.cita.inicio) }}
+                          </p>
+                          <p
+                            class="cita-hora-secundaria font-mono text-[0.62rem] font-bold tracking-[0.06em] text-oliva uppercase"
+                          >
+                            {{ vista.cita.duracionMin }} min · {{ vista.rango }}
+                          </p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-end gap-1.5">
+                          @if (vista.esProxima) {
+                            <span class="cita-chip cita-chip-proxima">
+                              <app-icono nombre="destello" [tamano]="12" />
+                              Próxima
+                            </span>
+                          }
+                          <span
+                            class="cita-chip"
+                            [class.cita-chip-atencion]="vista.esAtencion"
+                            [class.cita-chip-completada]="vista.cerrada"
+                            [class.cita-chip-aviso]="vista.notaAviso !== null"
+                          >
+                            @if (vista.esAtencion) {
+                              <span class="punto-vivo" aria-hidden="true"></span>
+                            } @else {
+                              <app-icono [nombre]="vista.iconoEstado" [tamano]="12" />
+                            }
+                            {{ vista.etiquetaEstado }}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div class="mt-3.5 flex items-center gap-3">
+                        <span class="cliente-inicial" aria-hidden="true">{{
+                          vista.inicialCliente
+                        }}</span>
+                        <div class="min-w-0 flex-1">
+                          <h3
+                            [id]="'cita-titulo-' + vista.cita.id"
+                            class="font-display text-[1.65rem] leading-[0.95] break-words uppercase"
+                          >
+                            {{ vista.cita.cliente.nombre }}
+                          </h3>
+                          <p class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span class="text-[0.92rem] font-semibold text-tinta">{{
+                              vista.cita.servicioNombre
+                            }}</span>
+                            <span
+                              class="font-mono text-[0.64rem] font-bold tracking-[0.04em] text-oliva"
+                              >{{ formatearSoles(vista.cita.precio) }}</span
+                            >
+                          </p>
+                        </div>
+                      </div>
+
+                      @if (vista.notaAviso) {
+                        <p class="nota-aviso mt-3">
+                          <app-icono nombre="reloj" [tamano]="15" class="mt-0.5 shrink-0" />
+                          <span>{{ vista.notaAviso }}</span>
+                        </p>
+                      }
+
+                      @if (vista.esProxima && !vista.notaAviso) {
+                        <p
+                          class="mt-3 flex items-center gap-1.5 border-t-2 border-dashed border-tinta/20 pt-2.5 font-mono text-[0.6rem] font-bold tracking-[0.08em] text-tinta uppercase"
+                        >
+                          <app-icono nombre="destello" [tamano]="13" />
+                          Tu siguiente cliente
+                        </p>
+                      }
+
+                      <!-- Acciones propias según estado -->
+                      @if (vista.cita.estado === 'CONFIRMADA') {
+                        <div class="acciones-cita mt-3.5 flex flex-wrap gap-2 border-t-2 border-dashed border-tinta/20 pt-3">
+                          <button
+                            type="button"
+                            class="btn btn-tinta btn-sm min-h-11 flex-1"
+                            [disabled]="estaProcesando(vista.cita)"
+                            (click)="ejecutar(vista.cita, 'atender')"
+                          >
+                            <app-icono nombre="play" [tamano]="15" />
+                            {{ textoProcesando(vista.cita, 'atender', 'Atender') }}
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn-linea btn-sm min-h-11 flex-1"
+                            [disabled]="estaProcesando(vista.cita)"
+                            (click)="ejecutar(vista.cita, 'aviso-no-llega')"
+                          >
+                            <app-icono nombre="reloj" [tamano]="15" />
+                            {{
+                              textoProcesando(
+                                vista.cita,
+                                'aviso-no-llega',
+                                vista.notaAviso ? 'Actualizar aviso' : 'Aún no llega'
+                              )
+                            }}
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn-linea btn-sm min-h-11 flex-1"
+                            [disabled]="estaProcesando(vista.cita)"
+                            (click)="abrirConfirmacionNoAsistio(vista.cita)"
+                          >
+                            <app-icono nombre="alerta" [tamano]="14" />
+                            No asistió
+                          </button>
+                        </div>
+                      } @else if (vista.cita.estado === 'EN_ATENCION') {
+                        <div class="acciones-cita mt-3.5 flex gap-2 border-t-2 border-dashed border-tinta/20 pt-3">
+                          <button
+                            type="button"
+                            class="btn btn-tinta btn-sm min-h-11 w-full"
+                            [disabled]="estaProcesando(vista.cita)"
+                            (click)="ejecutar(vista.cita, 'finalizar')"
+                          >
+                            <app-icono nombre="check" [tamano]="16" />
+                            {{ textoProcesando(vista.cita, 'finalizar', 'Finalizar') }}
+                          </button>
+                        </div>
+                      } @else if (vista.cita.estado === 'PENDIENTE') {
+                        <div class="acciones-cita mt-3.5 border-t-2 border-dashed border-tinta/20 pt-3">
+                          <p
+                            class="font-mono text-[0.6rem] leading-snug font-bold tracking-[0.06em] text-oliva uppercase"
+                          >
+                            Reserva pública pendiente · podés confirmarla para asegurar tu horario
+                          </p>
+                          <button
+                            type="button"
+                            class="btn btn-tinta btn-sm mt-2 min-h-11 w-full"
+                            [disabled]="estaProcesando(vista.cita)"
+                            [attr.aria-label]="
+                              'Confirmar la cita pendiente de ' +
+                              vista.cita.cliente.nombre +
+                              ' a las ' +
+                              horaDeLocal(vista.cita.inicio)
+                            "
+                            (click)="ejecutar(vista.cita, 'confirmar')"
+                          >
+                            <app-icono nombre="check" [tamano]="16" />
+                            {{ textoProcesando(vista.cita, 'confirmar', 'Confirmar') }}
+                          </button>
+                        </div>
+                      }
+                    </article>
+                  </li>
+                }
+              </ol>
+            } @else {
+              <div class="estado-vacio mt-5">
+                <div class="estado-vacio-icono" aria-hidden="true">
+                  <app-icono nombre="calendario" [tamano]="30" />
+                </div>
+                <h3 class="mt-4 font-display text-[1.85rem] leading-none text-papel uppercase">
+                  No tienes citas para este día
+                </h3>
+                <p class="mx-auto mt-2.5 max-w-xs text-sm leading-relaxed text-salvia">
+                  @if (esHoy()) {
+                    Hoy no tienes citas agendadas. Cuando el dueño cree una cita o llegue una reserva,
+                    aparecerá aquí.
+                  } @else {
+                    No tienes citas agendadas para esta fecha. Prueba con otro día o vuelve a hoy.
+                  }
+                </p>
+                @if (!esHoy()) {
+                  <button
+                    type="button"
+                    class="btn btn-linea btn-sm btn-sobre-oscuro mt-4 min-h-11"
+                    (click)="irHoy()"
+                  >
+                    <app-icono nombre="calendario" [tamano]="15" />
+                    Volver a hoy
+                  </button>
+                }
+              </div>
+            }
+          </section>
+        </div>
+      </div>
+
+      <footer class="mt-auto pt-9 text-center md:pt-12">
+        <p
+          class="mx-auto max-w-sm font-mono text-[0.56rem] leading-relaxed font-bold tracking-[0.12em] text-salvia/80 uppercase"
+        >
+          Agenda en vivo · Solo ves tus citas · Confirmar, atender y finalizar quedan registrados
+        </p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Confirmación para marcar "No asistió" -->
+  <dialog
+    #dlgNoAsistio
+    class="modal"
+    (close)="alCerrarConfirmacion()"
+    (click)="cerrarConfirmacionSiFondo($event)"
+    aria-labelledby="no-asistio-titulo"
+  >
+    <div class="modal-panel anim-escala">
+      @if (noAsistioPendiente(); as cita) {
+        <p class="etiqueta text-oliva">Mi agenda · Cita #{{ cita.id }}</p>
+        <h2 id="no-asistio-titulo" class="mt-1 font-display text-[2rem] leading-none uppercase">
+          ¿No asistió?
+        </h2>
+        <p class="mt-2.5 text-sm leading-relaxed text-oliva">
+          Vas a marcar a
+          <strong class="font-semibold text-tinta">{{ cita.cliente.nombre }}</strong>
+          ({{ horaDeLocal(cita.inicio) }} h · {{ cita.servicioNombre }}) como
+          <strong class="font-semibold text-tinta">no asistió</strong>. Se suma una inasistencia a su
+          historial y el horario queda libre.
+        </p>
+        <div class="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+          <button type="button" class="btn btn-linea" (click)="cerrarConfirmacionNoAsistio()">
+            Volver
+          </button>
+          <button
+            #btnConfirmarNoAsistio
+            type="button"
+            class="btn btn-peligro"
+            (click)="confirmarNoAsistio()"
+          >
+            <app-icono nombre="alerta" [tamano]="17" />
+            Sí, marcar no asistió
+          </button>
+        </div>
+      }
+    </div>
+  </dialog>
+
+  <!-- Reseña post-atención (solo se abre si el negocio tiene urlResena al finalizar) -->
+  <app-resena-dialog />
+  <app-aviso-reservas rol="barbero" />
+</div>

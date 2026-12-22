@@ -1,0 +1,244 @@
+:host {
+  display: block;
+}
+
+.landing {
+  --marca: var(--color-lima);
+}
+
+.hero-inner {
+  width: 100%;
+  max-width: 87.5rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .hero-inner {
+    padding-inline: 2rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .hero-inner {
+    padding-inline: 2.5rem;
+  }
+}
+
+.hero-wordmark {
+  font-size: clamp(3.3rem, 20.3vw, 17rem);
+  line-height: 0.82;
+  letter-spacing: 0.005em;
+}
+
+.hero-escena {
+  height: clamp(10rem, 25vw, 12rem);
+}
+
+@media (min-width: 1024px) {
+  .hero-escena {
+    height: 14rem;
+  }
+}
+
+.hero-luna {
+  position: absolute;
+  right: 9%;
+  bottom: 56%;
+  z-index: 0;
+  width: clamp(4.25rem, 9vw, 8rem);
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: radial-gradient(circle at 36% 32%, #ffe680 0%, #ffd62e 55%, #eebd18 100%);
+  box-shadow:
+    0 0 70px rgba(255, 214, 46, 0.35),
+    inset -0.5rem -0.6rem 0 rgba(11, 12, 10, 0.08);
+  animation: flotar-luna 7s ease-in-out infinite;
+}
+
+.hero-luna::before,
+.hero-luna::after {
+  content: '';
+  position: absolute;
+  border-radius: 999px;
+  background: rgba(201, 154, 12, 0.45);
+}
+
+.hero-luna::before {
+  top: 22%;
+  left: 24%;
+  width: 22%;
+  height: 22%;
+}
+
+.hero-luna::after {
+  top: 58%;
+  left: 58%;
+  width: 13%;
+  height: 13%;
+}
+
+.nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--color-papel);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: color 0.15s ease;
+}
+
+.nav-link::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0.5rem;
+  left: 0;
+  height: 2px;
+  background: var(--color-lima);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s ease;
+}
+
+.nav-link:hover {
+  color: var(--color-lima);
+}
+
+.nav-link:hover::after,
+.nav-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+.ticket-bebida {
+  color: var(--color-tinta);
+}
+
+@media (min-width: 1024px) {
+  .ticket-bebida {
+    transform: rotate(1.4deg);
+    transition: transform 0.25s ease;
+  }
+
+  .ticket-bebida:hover {
+    transform: rotate(0deg);
+  }
+}
+
+.servicio-card {
+  color: inherit;
+  text-decoration: none;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.servicio-card:hover {
+  transform: translate(-3px, -3px);
+  background: #fffdf7;
+  box-shadow: 6px 6px 0 0 var(--color-tinta);
+}
+
+.servicio-card:active {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 0 var(--color-tinta);
+}
+
+.equipo-card {
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.equipo-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--color-lima);
+  box-shadow: 0 18px 44px -20px rgba(200, 255, 61, 0.4);
+}
+
+.franja[data-tono='lima'] {
+  background: repeating-linear-gradient(-45deg, var(--color-lima) 0 9px, var(--color-tinta) 9px 18px);
+}
+
+.franja[data-tono='ambar'] {
+  background: repeating-linear-gradient(-45deg, var(--color-ambar) 0 9px, var(--color-tinta) 9px 18px);
+}
+
+.franja[data-tono='papel'] {
+  background: repeating-linear-gradient(-45deg, var(--color-papel) 0 9px, var(--color-tinta) 9px 18px);
+}
+
+.monograma[data-tono='lima'] {
+  background: var(--color-lima);
+}
+
+.monograma[data-tono='ambar'] {
+  background: var(--color-ambar);
+}
+
+.monograma[data-tono='papel'] {
+  background: var(--color-papel);
+}
+
+.pin-pulso {
+  animation: pin-pulso 2.2s ease-out infinite;
+}
+
+@keyframes pin-pulso {
+  0% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+
+.footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.5rem;
+  color: var(--color-papel);
+  line-height: 1.35;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.footer-link:hover {
+  color: var(--color-lima);
+}
+
+.footer-link--discreto {
+  color: var(--color-salvia);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.footer-link--discreto:hover {
+  color: var(--color-lima);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .servicio-card:hover,
+  .equipo-card:hover,
+  .ticket-bebida:hover {
+    transform: none;
+  }
+
+  .pin-pulso,
+  .hero-luna {
+    animation: none;
+  }
+}

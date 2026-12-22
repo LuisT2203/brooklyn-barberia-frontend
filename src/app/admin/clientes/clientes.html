@@ -1,0 +1,1157 @@
+<div class="px-4 pt-5 pb-16 sm:px-7 sm:pt-6 xl:px-9 xl:pt-8">
+  <!-- ===================== CABECERA ===================== -->
+  <header class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+    <div class="min-w-0">
+      <p class="etiqueta text-oliva">Panel · Personas</p>
+      <h1 class="mt-1.5 font-display text-[clamp(2.5rem,4.6vw,3.6rem)] leading-[0.9] uppercase">
+        Clientes
+      </h1>
+      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-oliva">
+        Directorio del negocio por celular: historial de citas, notas internas, no-shows y bloqueo.
+        Un cliente bloqueado no se puede usar al crear citas nuevas.
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5">
+      <span class="chip">
+        {{ clientes().length }} {{ clientes().length === 1 ? 'cliente' : 'clientes' }}
+        @if (hayBusqueda()) {
+          · filtrado
+        }
+      </span>
+      <button type="button" class="btn btn-tinta btn-sm min-h-11" (click)="abrirNuevo()">
+        <app-icono nombre="mas" [tamano]="16" />
+        Nuevo cliente
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================== BUSCADOR ===================== -->
+  <div class="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+    <div class="relative min-w-0 flex-1">
+      <label for="clientes-buscar" class="sr-only">Buscar cliente por nombre o teléfono</label>
+      <span class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-oliva" aria-hidden="true">
+        <app-icono nombre="buscar" [tamano]="18" />
+      </span>
+      <input
+        id="clientes-buscar"
+        type="search"
+        class="input pl-11!"
+        placeholder="Buscar por nombre o teléfono (ej. Juan o 912 345 678)"
+        autocomplete="off"
+        [value]="busqueda()"
+        (input)="alBuscar($event)"
+      />
+    </div>
+    @if (hayBusqueda()) {
+      <button type="button" class="btn btn-linea btn-sm min-h-11 shrink-0" (click)="limpiarBusqueda()">
+        <app-icono nombre="cerrar" [tamano]="15" />
+        Limpiar búsqueda
+      </button>
+    }
+  </div>
+
+  <!-- ===================== ESTADOS ===================== -->
+  @if (buscando() && !cargado()) {
+    <div
+      class="mt-5 flex items-center gap-3 rounded-[22px] border-2 border-dashed border-tinta/30 bg-hueso p-6 text-sm text-oliva"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="cargando-spinner" aria-hidden="true"></span>
+      Cargando clientes…
+    </div>
+  } @else if (errorLista() && clientes().length === 0) {
+    <div class="alerta-caja alerta-caja-error mt-5" role="alert">
+      <app-icono nombre="alerta" [tamano]="20" class="mt-0.5 shrink-0" />
+      <div class="min-w-0">
+        <p class="font-semibold">No se pudieron cargar los clientes.</p>
+        <p class="mt-0.5">{{ errorLista() }}</p>
+        <button type="button" class="btn btn-linea btn-sm mt-2.5 min-h-11" (click)="reintentarLista()">
+          <app-icono nombre="reiniciar" [tamano]="15" />
+          Reintentar
+        </button>
+      </div>
+    </div>
+  } @else if (clientes().length === 0) {
+    <div class="mt-5 rounded-[26px] border-2 border-dashed border-tinta/35 bg-hueso px-5 py-8 text-center">
+      <span class="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-tinta bg-lima" aria-hidden="true">
+        <app-icono nombre="usuarios" [tamano]="28" />
+      </span>
+      <h2 class="mt-4 font-display text-[2rem] leading-none uppercase">
+        @if (hayBusqueda()) {
+          Sin resultados
+        } @else {
+          Aún no hay clientes
+        }
+      </h2>
+      <p class="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-oliva">
+        @if (hayBusqueda()) {
+          No se encontraron clientes para “{{ busqueda().trim() }}”. Prueba con otro nombre o
+          teléfono.
+        } @else {
+          Registra el primer cliente con su nombre y celular para poder crearle citas y llevar su
+          historial.
+        }
+      </p>
+      <div class="mt-4 flex flex-col items-center justify-center gap-2 sm:flex-row">
+        @if (hayBusqueda()) {
+          <button type="button" class="btn btn-linea btn-sm min-h-11 w-full sm:w-auto" (click)="limpiarBusqueda()">
+            Ver todos los clientes
+          </button>
+        }
+        <button type="button" class="btn btn-lima btn-sm min-h-11 w-full sm:w-auto" (click)="abrirNuevo()">
+          <app-icono nombre="mas" [tamano]="16" />
+          Nuevo cliente
+        </button>
+      </div>
+    </div>
+  } @else {
+    @if (errorLista()) {
+      <div class="alerta-caja alerta-caja-error mt-4" role="alert">
+        <app-icono nombre="alerta" [tamano]="18" class="mt-0.5 shrink-0" />
+        <span class="min-w-0 flex-1">{{ errorLista() }}</span>
+        <button type="button" class="btn btn-linea btn-sm min-h-11 shrink-0" (click)="reintentarLista()">
+          Reintentar
+        </button>
+      </div>
+    }
+
+    <div class="mt-3 flex items-center justify-between gap-2">
+      <p class="inline-flex items-center gap-2 font-mono text-[0.62rem] font-bold tracking-[0.08em] text-oliva uppercase" role="status" aria-live="polite">
+        @if (buscando()) {
+          <span class="cargando-spinner" aria-hidden="true"></span>
+          Buscando…
+        } @else {
+          {{ clientes().length }} {{ clientes().length === 1 ? 'resultado' : 'resultados' }}
+          @if (hayBusqueda()) {
+            · “{{ busqueda().trim() }}”
+          }
+        }
+      </p>
+      @if (totalNoShows() > 0) {
+        <p class="font-mono text-[0.6rem] font-bold tracking-[0.06em] text-oliva uppercase">
+          {{ totalNoShows() }} con no-shows
+        </p>
+      }
+    </div>
+
+    <ul class="mt-2.5 grid gap-2.5 xl:grid-cols-2">
+      @for (cliente of clientes(); track cliente.id) {
+        <li>
+          <button
+            type="button"
+            class="cliente-card"
+            [class.cliente-card-bloqueado]="cliente.bloqueado"
+            (click)="abrirDetalle(cliente.id)"
+            [attr.aria-label]="'Abrir ficha de ' + cliente.nombre"
+          >
+            <span class="cliente-avatar" aria-hidden="true">{{ inicialDe(cliente.nombre) }}</span>
+            <span class="min-w-0 flex-1 text-left">
+              <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span class="truncate text-[1.02rem] leading-tight font-bold">{{ cliente.nombre }}</span>
+                @if (cliente.bloqueado) {
+                  <span class="estado-chip estado-chip-aviso">
+                    <app-icono nombre="candado" [tamano]="11" />
+                    Bloqueado
+                  </span>
+                }
+              </span>
+              <span class="mt-0.5 block font-mono text-[0.74rem] font-semibold text-oliva">
+                {{ formatearTelefono(cliente.telefono) }}
+              </span>
+              <span class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                <span class="dato-chip">
+                  {{ cliente.citasCount }} {{ cliente.citasCount === 1 ? 'cita' : 'citas' }}
+                </span>
+                @if (cliente.noShowTotal > 0) {
+                  <span class="estado-chip estado-chip-no-asistio">
+                    {{ cliente.noShowTotal }}
+                    {{ cliente.noShowTotal === 1 ? 'no-show' : 'no-shows' }}
+                  </span>
+                }
+              </span>
+            </span>
+            <app-icono nombre="flecha-derecha" [tamano]="17" class="shrink-0 text-oliva" />
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</div>
+
+<!-- ===================== DIÁLOGO: NUEVO CLIENTE ===================== -->
+<dialog
+  #dialogoNuevo
+  class="modal"
+  (close)="alCerrarNuevo()"
+  (click)="cerrarNuevoSiFondo($event)"
+  aria-labelledby="nuevo-cliente-titulo"
+>
+  <div class="modal-panel anim-escala">
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <p class="etiqueta text-oliva">Clientes · Alta</p>
+        <h2 id="nuevo-cliente-titulo" class="mt-1 font-display text-[2rem] leading-none uppercase">
+          Nuevo cliente
+        </h2>
+      </div>
+      <button
+        type="button"
+        class="btn btn-linea btn-icono-sm shrink-0"
+        (click)="cerrarNuevo()"
+        [disabled]="guardandoNuevo()"
+        aria-label="Cerrar nuevo cliente"
+      >
+        <app-icono nombre="cerrar" [tamano]="18" />
+      </button>
+    </div>
+    <p class="mt-2 text-sm leading-relaxed text-oliva">
+      El teléfono es la identidad del cliente: celular peruano de 9 dígitos que empieza con 9. Se
+      guarda como +51XXXXXXXXX y no se repite dentro del negocio.
+    </p>
+
+    <div class="mt-4 grid gap-3.5">
+      <div class="campo">
+        <label for="nuevo-cliente-nombre" class="campo-label">Nombre</label>
+        <input
+          #inputNombreNuevo
+          id="nuevo-cliente-nombre"
+          type="text"
+          class="input"
+          placeholder="Ej. Rosa Quispe"
+          autocomplete="off"
+          maxlength="120"
+          [value]="nuevoNombre()"
+          (input)="alCambiarNuevoNombre($event)"
+          [attr.aria-invalid]="errorNuevo() ? 'true' : null"
+          aria-describedby="nuevo-cliente-error"
+        />
+      </div>
+      <div class="campo">
+        <label for="nuevo-cliente-telefono" class="campo-label">Celular</label>
+        <input
+          id="nuevo-cliente-telefono"
+          type="tel"
+          class="input"
+          placeholder="912 345 678"
+          autocomplete="off"
+          inputmode="tel"
+          maxlength="20"
+          [value]="nuevoTelefono()"
+          (input)="alCambiarNuevoTelefono($event)"
+          [attr.aria-invalid]="errorNuevo() ? 'true' : null"
+          aria-describedby="nuevo-cliente-ayuda nuevo-cliente-error"
+        />
+        <p id="nuevo-cliente-ayuda" class="ayuda">
+          Acepta 912 345 678, +51 912 345 678 o 51912345678.
+        </p>
+      </div>
+    </div>
+
+    @if (errorNuevo()) {
+      <div id="nuevo-cliente-error" class="alerta-caja alerta-caja-error mt-3.5" role="alert">
+        <app-icono nombre="alerta" [tamano]="18" class="mt-0.5 shrink-0" />
+        <span class="min-w-0">
+          {{ errorNuevo() }}
+          @if (errorNuevo()!.toLowerCase().includes('existe')) {
+            <button
+              type="button"
+              class="mt-1.5 flex min-h-10 items-center gap-1.5 font-semibold underline underline-offset-2"
+              (click)="buscarTelefonoNuevo()"
+            >
+              <app-icono nombre="buscar" [tamano]="15" />
+              Buscar ese número en la lista
+            </button>
+          }
+        </span>
+      </div>
+    }
+
+    <div class="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+      <button type="button" class="btn btn-linea" (click)="cerrarNuevo()" [disabled]="guardandoNuevo()">
+        Cancelar
+      </button>
+      <button type="button" class="btn btn-lima" (click)="crearNuevo()" [disabled]="guardandoNuevo()">
+        <app-icono nombre="check" [tamano]="18" />
+        {{ guardandoNuevo() ? 'Creando…' : 'Crear cliente' }}
+      </button>
+    </div>
+  </div>
+</dialog>
+
+<!-- ===================== FICHA DEL CLIENTE ===================== -->
+<dialog
+  #dialogoDetalle
+  class="cliente-dialog"
+  (close)="alCerrarDetalle()"
+  (click)="cerrarDetalleSiFondo($event)"
+  aria-labelledby="cliente-detalle-titulo"
+>
+  <div class="flex min-h-0 flex-1 flex-col">
+    <header class="flex items-start justify-between gap-3 border-b-2 border-tinta px-4 py-3 sm:px-5">
+      <div class="min-w-0">
+        <p class="etiqueta text-oliva">Ficha del cliente</p>
+        <h2
+          #tituloDetalle
+          id="cliente-detalle-titulo"
+          tabindex="-1"
+          class="mt-0.5 font-display text-[1.9rem] leading-[0.92] break-words uppercase outline-none"
+        >
+          {{ detalle()?.nombre ?? 'Cliente' }}
+        </h2>
+      </div>
+      <button
+        type="button"
+        class="btn btn-linea btn-icono-sm shrink-0"
+        (click)="cerrarDetalle()"
+        aria-label="Cerrar ficha del cliente"
+      >
+        <app-icono nombre="cerrar" [tamano]="18" />
+      </button>
+    </header>
+
+    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+      @if (cargandoDetalle() && !detalle()) {
+        <div class="flex items-center gap-3 rounded-2xl border-2 border-dashed border-tinta/25 bg-papel p-5 text-sm text-oliva" role="status">
+          <span class="cargando-spinner" aria-hidden="true"></span>
+          Cargando ficha…
+        </div>
+      } @else if (errorDetalle() && !detalle()) {
+        <div class="alerta-caja alerta-caja-error" role="alert">
+          <app-icono nombre="alerta" [tamano]="18" class="mt-0.5 shrink-0" />
+          <div class="min-w-0">
+            <p>{{ errorDetalle() }}</p>
+            <button type="button" class="btn btn-linea btn-sm mt-2 min-h-11" (click)="reintentarDetalle()">
+              <app-icono nombre="reiniciar" [tamano]="15" />
+              Reintentar
+            </button>
+          </div>
+        </div>
+      } @else if (detalle(); as d) {
+        <!-- Identidad y contacto -->
+        <div class="flex items-start gap-3">
+          <span class="cliente-avatar cliente-avatar-lg" [class.cliente-avatar-bloqueado]="d.bloqueado" aria-hidden="true">
+            {{ inicialDe(d.nombre) }}
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="font-mono text-[0.76rem] font-bold tracking-[0.02em] text-tinta">
+              {{ formatearTelefono(d.telefono) }}
+            </p>
+            <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <a
+                [href]="'tel:+' + telefonoDigitos(d.telefono)"
+                class="inline-flex min-h-10 items-center gap-1.5 rounded-full border-2 border-tinta bg-white px-3 text-[0.78rem] font-semibold"
+              >
+                <app-icono nombre="telefono" [tamano]="14" />
+                Llamar
+              </a>
+              <a
+                [href]="'https://wa.me/' + telefonoDigitos(d.telefono)"
+                target="_blank"
+                rel="noopener"
+                class="inline-flex min-h-10 items-center gap-1.5 rounded-full border-2 border-tinta bg-lima px-3 font-mono text-[0.62rem] font-bold tracking-[0.06em] uppercase"
+              >
+                <app-icono nombre="whatsapp" [tamano]="14" />
+                WhatsApp
+              </a>
+            </div>
+            <div class="mt-2 flex flex-wrap items-center gap-1.5">
+              @if (d.bloqueado) {
+                <span class="estado-chip estado-chip-aviso">
+                  <app-icono nombre="candado" [tamano]="11" />
+                  Bloqueado
+                </span>
+              } @else {
+                <span class="estado-chip estado-chip-confirmada">
+                  <app-icono nombre="check" [tamano]="11" />
+                  Activo
+                </span>
+              }
+              <span class="dato-chip">{{ d.citasCount }} {{ d.citasCount === 1 ? 'cita' : 'citas' }}</span>
+              @if (d.noShowTotal > 0) {
+                <span class="estado-chip estado-chip-no-asistio">
+                  {{ d.noShowTotal }} {{ d.noShowTotal === 1 ? 'no-show' : 'no-shows' }}
+                </span>
+              }
+            </div>
+            @if (d.ultimoNoShowEn) {
+              <p class="mt-1.5 text-[0.76rem] font-medium text-oliva">
+                Último no-show: {{ d.ultimoNoShowEn.slice(0, 10) }} · {{ horaCita(d.ultimoNoShowEn) }} h
+              </p>
+            }
+            @if (d.bloqueadoEn) {
+              <p class="mt-1 text-[0.76rem] font-medium text-oliva">
+                Bloqueado desde {{ d.bloqueadoEn.slice(0, 10) }} · {{ horaCita(d.bloqueadoEn) }} h
+              </p>
+            }
+          </div>
+        </div>
+
+        <!-- Datos y notas -->
+        <section class="mt-5 rounded-2xl border-2 border-tinta bg-white p-3.5" aria-labelledby="ficha-datos-titulo">
+          <p id="ficha-datos-titulo" class="etiqueta text-oliva">Datos y notas internas</p>
+          <div class="campo mt-2.5">
+            <label for="ficha-nombre" class="campo-label">Nombre</label>
+            <input
+              id="ficha-nombre"
+              type="text"
+              class="input"
+              maxlength="120"
+              autocomplete="off"
+              [value]="nombreEdit()"
+              (input)="alCambiarNombreEdit($event)"
+              [attr.aria-invalid]="errorFicha() ? 'true' : null"
+              aria-describedby="ficha-error"
+            />
+          </div>
+          <div class="campo mt-3">
+            <label for="ficha-notas" class="campo-label">
+              Notas
+              <span class="campo-opcional">Solo las ve el negocio</span>
+            </label>
+            <textarea
+              id="ficha-notas"
+              class="input"
+              rows="3"
+              maxlength="2000"
+              placeholder="Preferencias, alergias, cómo le gusta el corte…"
+              [value]="notasEdit()"
+              (input)="alCambiarNotasEdit($event)"
+            ></textarea>
+          </div>
+          @if (errorFicha()) {
+            <p id="ficha-error" class="alerta-caja alerta-caja-error mt-3" role="alert">
+              <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+              <span>{{ errorFicha() }}</span>
+            </p>
+          }
+          @if (mensajeFicha()) {
+            <p class="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-tinta" role="status">
+              <app-icono nombre="check" [tamano]="16" />
+              {{ mensajeFicha() }}
+            </p>
+          }
+          <button
+            type="button"
+            class="btn btn-lima min-h-12 w-full sm:w-auto"
+            [class.mt-3]="errorFicha() || mensajeFicha()"
+            (click)="guardarFicha()"
+            [disabled]="guardandoFicha() || !hayCambiosFicha()"
+          >
+            <app-icono nombre="check" [tamano]="17" />
+            {{ guardandoFicha() ? 'Guardando…' : 'Guardar cambios' }}
+          </button>
+        </section>
+
+        <!-- Tarjeta de fidelidad -->
+        <section class="mt-5 rounded-2xl border-2 border-tinta bg-white p-3.5" aria-labelledby="ficha-tarjeta-titulo">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p id="ficha-tarjeta-titulo" class="etiqueta text-oliva">Tarjeta de fidelidad</p>
+              <p class="mt-0.5 font-display text-[1.5rem] leading-none uppercase">
+                {{ d.tarjetaNombre || 'Tarjeta de fidelidad' }}
+              </p>
+            </div>
+            @if (saldoVisible().premioListo) {
+              <span class="estado-chip estado-chip-pendiente">
+                <app-icono nombre="destello" [tamano]="11" />
+                Premio listo
+              </span>
+            } @else if (!saldoVisible().programaActivo) {
+              <span class="estado-chip estado-chip-cerrada">
+                <app-icono nombre="reloj" [tamano]="11" />
+                Programa en pausa
+              </span>
+            }
+          </div>
+
+          @if (!saldoVisible().programaActivo) {
+            <p class="mt-2 rounded-xl border border-tinta/20 bg-papel px-3 py-2 text-[0.8rem] leading-snug text-oliva" role="note">
+              El programa está en pausa: no se suman sellos nuevos (ni al finalizar citas ni al
+              registrar visitas), pero puedes canjear premios ya ganados y ajustar sellos.
+            </p>
+          }
+
+          <div class="mt-3 flex items-end justify-between gap-3">
+            <div class="min-w-0">
+              <p class="font-display text-[2.6rem] leading-[0.85] tabular-nums">
+                {{ saldoVisible().actuales
+                }}<span class="font-mono text-[0.95rem] font-bold text-oliva"> / {{ saldoVisible().requeridos }}</span>
+              </p>
+              <p class="mt-1 font-mono text-[0.6rem] font-bold tracking-[0.08em] text-oliva uppercase">
+                Sellos disponibles
+              </p>
+            </div>
+            <p class="max-w-[55%] text-right text-[0.84rem] leading-snug text-oliva">
+              Premio: <strong class="font-semibold text-tinta">{{ saldoVisible().premio }}</strong>
+            </p>
+          </div>
+
+          <ul
+            class="mt-3 flex flex-wrap gap-1.5"
+            role="img"
+            [attr.aria-label]="saldoVisible().actuales + ' de ' + saldoVisible().requeridos + ' sellos'"
+          >
+            @for (lleno of sellosFicha(); track $index) {
+              <li
+                class="flex h-6 w-6 items-center justify-center rounded-full border-2"
+                [class.border-tinta]="lleno"
+                [class.bg-tinta]="lleno"
+                [class.text-lima]="lleno"
+                [class.border-dashed]="!lleno"
+                [class.border-tinta/30]="!lleno"
+              >
+                @if (lleno) {
+                  <app-icono nombre="check" [tamano]="13" />
+                }
+              </li>
+            }
+          </ul>
+
+          <p class="mt-2.5 font-mono text-[0.7rem] font-semibold text-oliva">
+            Código corto: <strong class="text-tinta">{{ d.tarjetaCodigo || '—' }}</strong>
+            @if (d.tarjetaToken) {
+              · Link personal activo
+            }
+          </p>
+
+          <!-- Acciones de tarjeta -->
+          <div class="mt-3.5 grid gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              class="btn btn-lima btn-sm min-h-11"
+              (click)="pedirConfirmacionCanje()"
+              [disabled]="
+                !saldoVisible().premioListo || canjeando() || ajustando() || registrandoVisita() || rotando()
+              "
+            >
+              <app-icono nombre="regalo" [tamano]="15" />
+              Canjear premio
+            </button>
+            <button
+              type="button"
+              class="btn btn-linea btn-sm min-h-11"
+              (click)="alternarAjuste()"
+              [disabled]="ajustando() || canjeando() || registrandoVisita() || rotando()"
+            >
+              <app-icono nombre="lapiz" [tamano]="15" />
+              {{ mostrarAjuste() ? 'Cerrar ajuste' : 'Ajustar sellos' }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-linea btn-sm min-h-11"
+              (click)="alternarVisita()"
+              [disabled]="registrandoVisita() || canjeando() || ajustando() || rotando()"
+            >
+              <app-icono nombre="mas" [tamano]="15" />
+              {{ mostrarVisita() ? 'Cerrar visita' : 'Registrar visita' }}
+            </button>
+            @if (urlTarjetaActual()) {
+              <a [href]="urlTarjetaActual()!" target="_blank" rel="noopener" class="btn btn-linea btn-sm min-h-11">
+                <app-icono nombre="tarjeta" [tamano]="15" />
+                Ver tarjeta
+              </a>
+            } @else {
+              <span class="btn btn-linea btn-sm min-h-11" aria-disabled="true">Sin tarjeta</span>
+            }
+            <button
+              type="button"
+              class="btn btn-linea btn-sm min-h-11"
+              (click)="copiarLink()"
+              [disabled]="!urlTarjetaActual()"
+            >
+              <app-icono nombre="enlace" [tamano]="15" />
+              Copiar link
+            </button>
+            @if (whatsappTarjetaActual()) {
+              <a [href]="whatsappTarjetaActual()!" target="_blank" rel="noopener" class="btn btn-linea btn-sm min-h-11">
+                <app-icono nombre="whatsapp" [tamano]="15" />
+                Enviar por WhatsApp
+              </a>
+            }
+            <button
+              type="button"
+              class="btn btn-linea btn-sm min-h-11"
+              (click)="abrirVincular()"
+              [disabled]="!urlTarjetaActual()"
+            >
+              <app-icono nombre="qr" [tamano]="15" />
+              Vincular celular
+            </button>
+            <button
+              type="button"
+              class="btn btn-linea btn-sm min-h-11"
+              (click)="pedirConfirmacionRotar()"
+              [disabled]="rotando() || canjeando() || ajustando() || registrandoVisita()"
+            >
+              <app-icono nombre="reiniciar" [tamano]="15" />
+              Rotar acceso
+            </button>
+          </div>
+
+          <!-- Confirmación de canje -->
+          @if (confirmandoCanje()) {
+            <div class="mt-3 rounded-xl border-2 border-tinta bg-papel p-3" role="group" aria-labelledby="confirmar-canje-titulo">
+              <p id="confirmar-canje-titulo" class="text-sm leading-snug font-semibold">
+                ¿Canjear {{ saldoVisible().premio }}? Se descontarán
+                {{ saldoVisible().requeridos }} sellos a {{ d.nombre }} (quedarán
+                {{ saldoVisible().actuales - saldoVisible().requeridos }}).
+              </p>
+              <div class="campo mt-2.5">
+                <label for="canje-nota" class="campo-label">
+                  Nota
+                  <span class="campo-opcional">Opcional (máx. 150)</span>
+                </label>
+                <input
+                  id="canje-nota"
+                  type="text"
+                  class="input min-h-11!"
+                  maxlength="150"
+                  placeholder="Ej. Cliente feliz"
+                  [value]="notaCanje()"
+                  (input)="alCambiarNotaCanje($event)"
+                  [disabled]="canjeando()"
+                />
+              </div>
+              @if (errorCanje()) {
+                <p class="alerta-caja alerta-caja-error mt-2.5" role="alert">
+                  <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+                  <span>{{ errorCanje() }}</span>
+                </p>
+              }
+              <div class="mt-3 flex flex-col gap-2 sm:flex-row">
+                <button
+                  #btnConfirmarCanje
+                  type="button"
+                  class="btn btn-lima btn-sm min-h-11 w-full sm:w-auto"
+                  [disabled]="canjeando()"
+                  (click)="ejecutarCanje()"
+                >
+                  {{ canjeando() ? 'Canjeando…' : 'Sí, canjear premio' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-linea btn-sm min-h-11 w-full sm:w-auto"
+                  [disabled]="canjeando()"
+                  (click)="cancelarConfirmacionCanje()"
+                >
+                  Volver
+                </button>
+              </div>
+            </div>
+          } @else if (errorCanje()) {
+            <p class="alerta-caja alerta-caja-error mt-3" role="alert">
+              <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+              <span>{{ errorCanje() }}</span>
+            </p>
+          }
+
+          <!-- Ajuste manual de sellos -->
+          @if (mostrarAjuste()) {
+            <div class="mt-3 rounded-xl border-2 border-tinta bg-papel p-3">
+              <p class="etiqueta text-oliva">Ajustar sellos</p>
+              <div class="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="Signo del ajuste">
+                <button
+                  type="button"
+                  class="btn btn-sm min-h-11 flex-1"
+                  [class.btn-tinta]="ajusteSigno() === '+'"
+                  [class.btn-linea]="ajusteSigno() !== '+'"
+                  [attr.aria-pressed]="ajusteSigno() === '+'"
+                  [disabled]="ajustando()"
+                  (click)="elegirSignoAjuste('+')"
+                >
+                  + Sumar
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm min-h-11 flex-1"
+                  [class.btn-tinta]="ajusteSigno() === '-'"
+                  [class.btn-linea]="ajusteSigno() !== '-'"
+                  [attr.aria-pressed]="ajusteSigno() === '-'"
+                  [disabled]="ajustando()"
+                  (click)="elegirSignoAjuste('-')"
+                >
+                  − Restar
+                </button>
+              </div>
+              <div class="mt-2.5 grid gap-2.5 sm:grid-cols-[7rem_minmax(0,1fr)]">
+                <div class="campo">
+                  <label for="ajuste-cantidad" class="campo-label">Cantidad</label>
+                  <input
+                    id="ajuste-cantidad"
+                    type="text"
+                    inputmode="numeric"
+                    class="input min-h-11!"
+                    maxlength="3"
+                    [value]="ajusteCantidad()"
+                    (input)="alCambiarCantidadAjuste($event)"
+                    [disabled]="ajustando()"
+                  />
+                </div>
+                <div class="campo">
+                  <label for="ajuste-motivo" class="campo-label">
+                    Motivo
+                    <span class="campo-opcional">Obligatorio (3–200)</span>
+                  </label>
+                  <input
+                    id="ajuste-motivo"
+                    type="text"
+                    class="input min-h-11!"
+                    maxlength="200"
+                    placeholder="Ej. Sello por reseña en Google"
+                    [value]="ajusteMotivo()"
+                    (input)="alCambiarMotivoAjuste($event)"
+                    [disabled]="ajustando()"
+                  />
+                </div>
+              </div>
+              @if (errorAjuste()) {
+                <p class="alerta-caja alerta-caja-error mt-2.5" role="alert">
+                  <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+                  <span>{{ errorAjuste() }}</span>
+                </p>
+              }
+              <div class="mt-3 flex flex-col gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  class="btn btn-lima btn-sm min-h-11 w-full sm:w-auto"
+                  [disabled]="ajustando()"
+                  (click)="enviarAjuste()"
+                >
+                  {{ ajustando() ? 'Guardando…' : 'Guardar ajuste' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-linea btn-sm min-h-11 w-full sm:w-auto"
+                  [disabled]="ajustando()"
+                  (click)="alternarAjuste()"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          }
+
+          <!-- Registrar visita sin cita (+1) -->
+          @if (mostrarVisita()) {
+            <div class="mt-3 rounded-xl border-2 border-tinta bg-papel p-3">
+              <p class="etiqueta text-oliva">Registrar visita (+1 sello)</p>
+              @if (!saldoVisible().programaActivo) {
+                <p class="mt-1.5 text-[0.8rem] leading-snug text-oliva">
+                  El programa está en pausa: el servidor rechazará la visita con 409.
+                </p>
+              }
+              <div class="mt-2.5 grid gap-2.5 sm:grid-cols-2">
+                <div class="campo">
+                  <label for="visita-servicio" class="campo-label">
+                    Servicio
+                    <span class="campo-opcional">Opcional</span>
+                  </label>
+                  <select
+                    id="visita-servicio"
+                    class="input min-h-11!"
+                    [value]="visitaServicioId() ?? ''"
+                    (change)="alCambiarVisitaServicio($event)"
+                    [disabled]="registrandoVisita()"
+                  >
+                    <option value="">Sin especificar</option>
+                    @for (s of serviciosActivos(); track s.id) {
+                      <option [value]="s.id">{{ s.nombre }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="campo">
+                  <label for="visita-barbero" class="campo-label">
+                    Barbero
+                    <span class="campo-opcional">Opcional</span>
+                  </label>
+                  <select
+                    id="visita-barbero"
+                    class="input min-h-11!"
+                    [value]="visitaBarberoId() ?? ''"
+                    (change)="alCambiarVisitaBarbero($event)"
+                    [disabled]="registrandoVisita()"
+                  >
+                    <option value="">Sin especificar</option>
+                    @for (b of barberosActivos(); track b.id) {
+                      <option [value]="b.id">{{ b.nombre }}</option>
+                    }
+                  </select>
+                </div>
+              </div>
+              @if (errorVisita()) {
+                <p class="alerta-caja alerta-caja-error mt-2.5" role="alert">
+                  <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+                  <span>{{ errorVisita() }}</span>
+                </p>
+              }
+              <div class="mt-3 flex flex-col gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  class="btn btn-lima btn-sm min-h-11 w-full sm:w-auto"
+                  [disabled]="registrandoVisita()"
+                  (click)="enviarVisita()"
+                >
+                  {{ registrandoVisita() ? 'Registrando…' : 'Registrar visita (+1)' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-linea btn-sm min-h-11 w-full sm:w-auto"
+                  [disabled]="registrandoVisita()"
+                  (click)="alternarVisita()"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          }
+
+          <!-- Rotar acceso: confirmación y resultado -->
+          @if (confirmandoRotar()) {
+            <div class="mt-3 rounded-xl border-2 border-tinta bg-hueso p-3" role="group" aria-labelledby="confirmar-rotar-titulo">
+              <p id="confirmar-rotar-titulo" class="text-sm leading-snug font-semibold">
+                ¿Rotar el acceso de {{ d.nombre }}? El link y el código corto anteriores quedarán
+                inválidos de inmediato.
+              </p>
+              @if (errorRotar()) {
+                <p class="alerta-caja alerta-caja-error mt-2.5" role="alert">
+                  <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+                  <span>{{ errorRotar() }}</span>
+                </p>
+              }
+              <div class="mt-3 flex flex-col gap-2 sm:flex-row">
+                <button
+                  #btnConfirmarRotar
+                  type="button"
+                  class="btn btn-peligro btn-sm min-h-11 w-full sm:w-auto"
+                  [disabled]="rotando()"
+                  (click)="ejecutarRotar()"
+                >
+                  {{ rotando() ? 'Rotando…' : 'Sí, rotar acceso' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-linea btn-sm min-h-11 w-full sm:w-auto"
+                  [disabled]="rotando()"
+                  (click)="cancelarConfirmacionRotar()"
+                >
+                  Volver
+                </button>
+              </div>
+            </div>
+          } @else if (errorRotar()) {
+            <p class="alerta-caja alerta-caja-error mt-3" role="alert">
+              <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+              <span>{{ errorRotar() }}</span>
+            </p>
+          }
+          @if (ultimoRotado(); as r) {
+            <div class="mt-3 rounded-xl border-2 border-tinta bg-ambar p-3" role="status">
+              <p class="font-display text-[1.3rem] leading-none uppercase">Nuevo acceso generado</p>
+              <p class="mt-1.5 text-[0.82rem] leading-snug font-medium">
+                Comparte este link nuevo. El anterior ya no funciona.
+              </p>
+              <p class="mt-2 rounded-lg border border-tinta bg-white px-2.5 py-2 font-mono text-[0.68rem] font-semibold break-all">
+                {{ urlTarjetaRotada() }}
+              </p>
+              <p class="mt-2 font-mono text-[0.82rem] font-bold">
+                Código nuevo: <span class="tracking-[0.2em]">{{ r.tarjetaCodigo }}</span>
+              </p>
+              <div class="mt-2.5 flex flex-col gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  class="btn btn-tinta btn-sm min-h-11 w-full sm:w-auto"
+                  (click)="copiarLinkRotado()"
+                >
+                  <app-icono nombre="enlace" [tamano]="15" />
+                  Copiar link nuevo
+                </button>
+                @if (urlTarjetaActual()) {
+                  <a
+                    [href]="urlTarjetaActual()!"
+                    target="_blank"
+                    rel="noopener"
+                    class="btn btn-linea btn-sm min-h-11 w-full sm:w-auto"
+                  >
+                    <app-icono nombre="tarjeta" [tamano]="15" />
+                    Abrir tarjeta
+                  </a>
+                }
+              </div>
+            </div>
+          }
+        </section>
+
+        <!-- Historial de sellos -->
+        <section class="mt-5" aria-labelledby="ficha-sellos-titulo">
+          <div class="flex items-baseline justify-between gap-2">
+            <h3 id="ficha-sellos-titulo" class="etiqueta text-oliva">Historial de sellos</h3>
+            <span class="font-mono text-[0.6rem] font-bold tracking-[0.08em] text-oliva uppercase">
+              Más recientes primero
+            </span>
+          </div>
+          @if (cargandoHistorial() && !historial()) {
+            <div
+              class="mt-2 flex items-center gap-3 rounded-2xl border-2 border-dashed border-tinta/25 bg-papel p-4 text-sm text-oliva"
+              role="status"
+            >
+              <span class="cargando-spinner" aria-hidden="true"></span>
+              Cargando historial de sellos…
+            </div>
+          } @else if (errorHistorial() && !historial()) {
+            <div class="alerta-caja alerta-caja-error mt-2" role="alert">
+              <app-icono nombre="alerta" [tamano]="18" class="mt-0.5 shrink-0" />
+              <div class="min-w-0">
+                <p>{{ errorHistorial() }}</p>
+                <button type="button" class="btn btn-linea btn-sm mt-2 min-h-11" (click)="cargarHistorial(d.id)">
+                  <app-icono nombre="reiniciar" [tamano]="15" />
+                  Reintentar
+                </button>
+              </div>
+            </div>
+          } @else {
+            @if (errorHistorial()) {
+              <div class="alerta-caja alerta-caja-error mt-2" role="alert">
+                <app-icono nombre="alerta" [tamano]="18" class="mt-0.5 shrink-0" />
+                <span class="min-w-0 flex-1">{{ errorHistorial() }}</span>
+                <button type="button" class="btn btn-linea btn-sm min-h-11 shrink-0" (click)="cargarHistorial(d.id)">
+                  Reintentar
+                </button>
+              </div>
+            }
+            <ol class="mt-2 space-y-2">
+              @for (ev of eventos(); track ev.id) {
+                <li class="rounded-2xl border-2 border-tinta/15 bg-white px-3 py-2.5">
+                  <div class="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+                    <p class="flex items-center gap-1.5 font-mono text-[0.66rem] font-bold tracking-[0.03em]">
+                      <app-icono [nombre]="iconoEvento(ev.tipo)" [tamano]="13" />
+                      {{ fechaEvento(ev.fecha) }}
+                    </p>
+                    <span
+                      class="delta-sello"
+                      [class.delta-sello-positivo]="ev.delta > 0"
+                      [class.delta-sello-negativo]="ev.delta < 0"
+                    >
+                      {{ deltaEvento(ev.delta) }}
+                    </span>
+                  </div>
+                  <p class="mt-1 text-[0.9rem] leading-snug font-bold">
+                    {{ etiquetaTipoEvento(ev.tipo) }}
+                    @if (ev.motivo) {
+                      <span class="font-medium text-oliva">· {{ ev.motivo }}</span>
+                    }
+                  </p>
+                  @if (contextoEvento(ev); as contexto) {
+                    <p class="mt-0.5 font-mono text-[0.64rem] font-semibold text-oliva">
+                      {{ contexto }}
+                    </p>
+                  }
+                  <p class="mt-1.5 flex items-start gap-1.5 rounded-lg bg-papel px-2.5 py-1.5 text-[0.78rem] leading-snug text-tinta">
+                    <app-icono nombre="usuarios" [tamano]="14" class="mt-0.5 shrink-0 text-oliva" />
+                    <span class="min-w-0">
+                      <span class="font-mono text-[0.58rem] font-bold tracking-[0.08em] text-oliva uppercase">
+                        Registrado por:
+                      </span>
+                      <strong class="font-semibold">{{ actorEvento(ev) }}</strong>
+                      @if (ev.registradoPor?.correo; as correo) {
+                        <span class="block text-[0.72rem] break-all text-oliva">{{ correo }}</span>
+                      }
+                    </span>
+                  </p>
+                </li>
+              } @empty {
+                <li class="rounded-2xl border-2 border-dashed border-tinta/25 bg-papel px-3.5 py-4 text-sm text-oliva">
+                  Este cliente todavía no tiene movimientos de sellos.
+                </li>
+              }
+            </ol>
+          }
+        </section>
+
+        <!-- Historial de citas -->
+        <section class="mt-5" aria-labelledby="ficha-historial-titulo">
+          <div class="flex items-baseline justify-between gap-2">
+            <h3 id="ficha-historial-titulo" class="etiqueta text-oliva">Historial de citas</h3>
+            <span class="font-mono text-[0.6rem] font-bold tracking-[0.08em] text-oliva uppercase">
+              Más recientes primero
+            </span>
+          </div>
+          <ol class="mt-2 space-y-2">
+            @for (cita of d.citas; track cita.id) {
+              <li class="rounded-2xl border-2 border-tinta/15 bg-white px-3 py-2.5">
+                <div class="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+                  <p class="font-mono text-[0.68rem] font-bold tracking-[0.03em]">
+                    {{ fechaCita(cita.inicio) }} · {{ horaCita(cita.inicio) }} h
+                  </p>
+                  <span [class]="claseChipEstado(cita.estado, cita.estado === 'CONFIRMADA' && !!cita.avisoNoLlegaEn)">
+                    <app-icono
+                      [nombre]="iconoEstadoCita(cita.estado, cita.estado === 'CONFIRMADA' && !!cita.avisoNoLlegaEn)"
+                      [tamano]="11"
+                    />
+                    {{ etiquetaEstadoCita(cita.estado, cita.estado === 'CONFIRMADA' && !!cita.avisoNoLlegaEn) }}
+                  </span>
+                </div>
+                <p class="mt-1 text-[0.88rem] leading-snug font-semibold">
+                  {{ cita.servicioNombre }} · {{ cita.barberoNombre }}
+                </p>
+                <p class="mt-0.5 font-mono text-[0.64rem] font-semibold text-oliva">
+                  {{ formatearSoles(cita.precio) }} · {{ cita.duracionMin }} min
+                </p>
+              </li>
+            } @empty {
+              <li class="rounded-2xl border-2 border-dashed border-tinta/25 bg-papel px-3.5 py-4 text-sm text-oliva">
+                Este cliente todavía no tiene citas registradas.
+              </li>
+            }
+          </ol>
+        </section>
+
+        <!-- Bloqueo / desbloqueo -->
+        <section class="mt-5 rounded-2xl border-2 border-tinta bg-papel p-3.5" aria-labelledby="ficha-bloqueo-titulo">
+          <h3 id="ficha-bloqueo-titulo" class="etiqueta text-oliva">Bloqueo de reservas</h3>
+          <p class="mt-1.5 text-[0.84rem] leading-relaxed text-oliva">
+            @if (d.bloqueado) {
+              Este cliente está bloqueado: no se puede seleccionar al crear citas nuevas. Sus citas
+              ya registradas no se modifican.
+            } @else {
+              Bloquear al cliente impide usar su teléfono al crear citas manuales o desde la reserva
+              pública. No borra su historial.
+            }
+          </p>
+
+          @if (confirmandoBloqueo()) {
+            <div class="mt-3 rounded-xl border-2 border-tinta bg-hueso p-3" role="group" aria-labelledby="confirmar-bloqueo-titulo">
+              <p id="confirmar-bloqueo-titulo" class="text-sm leading-snug font-semibold">
+                @if (d.bloqueado) {
+                  ¿Desbloquear a {{ d.nombre }}? Podrá volver a usarse para crear citas.
+                } @else {
+                  ¿Bloquear a {{ d.nombre }}? No se podrá usar al crear citas nuevas hasta
+                  desbloquearlo.
+                }
+              </p>
+              <div class="mt-3 flex flex-col gap-2 sm:flex-row">
+                <button
+                  #btnConfirmarBloqueo
+                  type="button"
+                  class="btn btn-sm min-h-11 w-full"
+                  [class.btn-peligro]="!d.bloqueado"
+                  [class.btn-tinta]="d.bloqueado"
+                  [disabled]="bloqueando()"
+                  (click)="ejecutarBloqueo()"
+                >
+                  @if (bloqueando()) {
+                    Procesando…
+                  } @else if (d.bloqueado) {
+                    Sí, desbloquear
+                  } @else {
+                    Sí, bloquear cliente
+                  }
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-linea btn-sm min-h-11 w-full"
+                  [disabled]="bloqueando()"
+                  (click)="cancelarConfirmacionBloqueo()"
+                >
+                  Volver
+                </button>
+              </div>
+            </div>
+          } @else {
+            <button
+              type="button"
+              class="btn btn-linea btn-sm mt-3 min-h-11 w-full sm:w-auto"
+              [class.text-ladrillo!]="!d.bloqueado"
+              (click)="pedirConfirmacionBloqueo()"
+            >
+              <app-icono nombre="candado" [tamano]="16" />
+              {{ d.bloqueado ? 'Desbloquear cliente' : 'Bloquear cliente' }}
+            </button>
+          }
+
+          @if (errorBloqueo()) {
+            <p class="alerta-caja alerta-caja-error mt-3" role="alert">
+              <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+              <span>{{ errorBloqueo() }}</span>
+            </p>
+          }
+        </section>
+      }
+    </div>
+
+    <footer class="border-t-2 border-tinta bg-papel px-4 py-3 sm:px-5">
+      <button type="button" class="btn btn-linea btn-sm min-h-11 w-full" (click)="cerrarDetalle()">
+        Cerrar ficha
+      </button>
+    </footer>
+  </div>
+</dialog>
+
+<!-- ===================== DIÁLOGO: VINCULAR CELULAR (QR REAL) ===================== -->
+<dialog
+  #dialogoVincular
+  class="modal"
+  (click)="cerrarVincularSiFondo($event)"
+  aria-labelledby="vincular-titulo"
+>
+  @if (detalle(); as d) {
+    <div class="modal-panel anim-escala">
+      <div class="flex items-start justify-between gap-4">
+        <div class="min-w-0">
+          <p class="etiqueta text-oliva">Tarjeta de fidelidad · Vincular celular</p>
+          <h2 id="vincular-titulo" class="mt-1 font-display text-[2rem] leading-none uppercase">
+            Vincular celular
+          </h2>
+        </div>
+        <button
+          #btnCerrarVincular
+          type="button"
+          class="btn btn-linea btn-icono-sm shrink-0"
+          (click)="cerrarVincular()"
+          aria-label="Cerrar vincular celular"
+        >
+          <app-icono nombre="cerrar" [tamano]="18" />
+        </button>
+      </div>
+      <p class="mt-2 text-sm leading-relaxed text-oliva">
+        Muestra este QR a <strong class="font-semibold text-tinta">{{ d.nombre }}</strong> para que lo
+        escanee con la cámara de su celular. Su tarjeta se abrirá y quedará recordada en ese
+        dispositivo.
+      </p>
+      @if (urlTarjetaActual(); as url) {
+        <div class="mx-auto mt-4 w-full max-w-[17rem] rounded-2xl border-2 border-tinta bg-white p-3">
+          <app-qr
+            [texto]="url"
+            [etiqueta]="'Código QR para vincular la tarjeta de ' + d.nombre"
+            [resolucion]="640"
+          />
+        </div>
+        @if (d.tarjetaCodigo) {
+          <p class="mt-3 text-center font-mono text-[0.95rem] font-bold tracking-[0.24em]">
+            Código: {{ d.tarjetaCodigo }}
+          </p>
+        }
+        <p class="mt-2 text-center text-[0.8rem] leading-relaxed text-oliva">
+          El QR solo contiene el enlace personal de la tarjeta; nunca el teléfono ni otros datos.
+        </p>
+        <div class="mt-4 flex flex-col gap-2.5 sm:flex-row sm:justify-end">
+          <button type="button" class="btn btn-linea btn-sm min-h-11" (click)="copiarLink()">
+            <app-icono nombre="enlace" [tamano]="15" />
+            Copiar link
+          </button>
+          @if (whatsappTarjetaActual()) {
+            <a
+              [href]="whatsappTarjetaActual()!"
+              target="_blank"
+              rel="noopener"
+              class="btn btn-lima btn-sm min-h-11"
+            >
+              <app-icono nombre="whatsapp" [tamano]="15" />
+              Enviar por WhatsApp
+            </a>
+          }
+        </div>
+      }
+    </div>
+  }
+</dialog>

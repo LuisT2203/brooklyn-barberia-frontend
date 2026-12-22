@@ -1,0 +1,70 @@
+:host {
+  display: block;
+}
+
+.dia-card {
+  background: #fff;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.dia-card-abierto {
+  background: var(--color-hueso);
+}
+
+.dia-codigo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.9rem;
+  height: 2.4rem;
+  flex-shrink: 0;
+  border: 2px solid var(--color-tinta);
+  border-radius: 0.8rem;
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+.dia-card-abierto .dia-codigo {
+  background: var(--color-lima);
+}
+
+.interruptor-texto {
+  min-width: 3.5rem;
+  text-align: right;
+}
+
+.input-hora {
+  flex: 1 1 6.5rem;
+  width: auto;
+  min-width: 6.4rem;
+  max-width: 9.5rem;
+  min-height: 2.9rem;
+  padding: 0.5rem 0.65rem;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.tramo-quitar:hover:not(:disabled) {
+  color: var(--color-ladrillo);
+}
+
+.interruptor:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+@media (min-width: 640px) {
+  .editor-dias {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}

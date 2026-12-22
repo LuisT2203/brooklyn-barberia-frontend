@@ -1,0 +1,511 @@
+:host {
+  display: block;
+}
+
+/* ------------------------------ Cabecera / filtros ------------------------------ */
+
+.ir-fecha {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.5rem;
+  padding: 0 0.85rem;
+  border: 2px solid var(--color-tinta);
+  border-radius: 999px;
+  background: var(--color-hueso);
+  color: var(--color-tinta);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.ir-fecha:focus-within {
+  outline: 3px solid var(--anillo-foco);
+  outline-offset: 2px;
+}
+
+.ir-fecha input {
+  width: 7.6rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  min-height: 2.25rem;
+  padding: 0;
+}
+
+.filtros-barra {
+  scrollbar-width: none;
+}
+
+.filtros-barra::-webkit-scrollbar {
+  display: none;
+}
+
+.filtro-chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 2.65rem;
+  padding: 0 0.62rem;
+  border: 2px solid var(--color-tinta);
+  border-radius: 999px;
+  background: var(--color-hueso);
+  color: var(--color-tinta);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 620;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color 0.14s ease,
+    box-shadow 0.14s ease,
+    transform 0.14s ease;
+}
+
+@media (min-width: 1024px) {
+  .filtro-chip {
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    padding: 0 0.9rem;
+    font-size: 0.86rem;
+  }
+}
+
+.filtro-chip:hover {
+  background: #fff;
+}
+
+.filtro-chip-activo,
+.filtro-chip-activo:hover {
+  background: var(--color-lima);
+  font-weight: 750;
+  box-shadow: 3px 3px 0 0 var(--color-tinta);
+  transform: translate(-1px, -1px);
+}
+
+.filtro-chip-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-tinta) 10%, transparent);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+@media (min-width: 1024px) {
+  .filtro-chip-num {
+    min-width: 1.5rem;
+    height: 1.5rem;
+    padding: 0 0.3rem;
+    font-size: 0.62rem;
+  }
+}
+
+.filtro-chip-activo .filtro-chip-num {
+  background: var(--color-tinta);
+  color: var(--color-lima);
+}
+
+/* ------------------------------ Tira de días (móvil) ------------------------------ */
+
+.dia-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  min-height: 4.4rem;
+  padding: 0.3rem 0.15rem;
+  border: 2px solid var(--color-tinta);
+  border-radius: 1rem;
+  background: var(--color-hueso);
+  color: var(--color-tinta);
+  line-height: 1;
+  transition:
+    background-color 0.14s ease,
+    box-shadow 0.14s ease,
+    transform 0.14s ease;
+}
+
+.dia-chip:hover {
+  background: #fff;
+}
+
+.dia-chip-semana {
+  color: var(--color-oliva);
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.dia-chip-num {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+
+.dia-chip-hoy {
+  color: var(--color-oliva);
+  font-family: var(--font-mono);
+  font-size: 0.44rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.dia-chip-activo,
+.dia-chip-activo:hover {
+  background: var(--color-lima);
+  box-shadow: 3px 3px 0 0 var(--color-tinta);
+  transform: translate(-1px, -1px);
+}
+
+.dia-chip-activo .dia-chip-semana,
+.dia-chip-activo .dia-chip-hoy {
+  color: var(--color-tinta);
+}
+
+/* ------------------------------ Tarjetas de cita (móvil) ------------------------------ */
+
+.cita-movil {
+  overflow: hidden;
+  border: 2px solid var(--color-tinta);
+  border-radius: 1.35rem;
+  background: #fff;
+  color: var(--color-tinta);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.cita-movil-atencion {
+  background: var(--color-lima);
+  box-shadow: 4px 4px 0 0 var(--color-tinta);
+}
+
+.cita-movil-atencion .text-oliva {
+  color: var(--color-tinta);
+}
+
+.cita-movil-aviso {
+  box-shadow: 3px 3px 0 0 var(--color-naranja);
+}
+
+.cita-movil-cerrada {
+  border-style: dashed;
+  border-color: #9da192;
+  background: #ebe7db;
+  color: #4f5547;
+  opacity: 0.8;
+  box-shadow: none;
+}
+
+.cita-movil button:focus-visible {
+  outline-offset: -4px;
+}
+
+/* ------------------------------ Calendario escritorio ------------------------------ */
+
+.cal-min {
+  min-width: 40rem;
+}
+
+@media (min-width: 1024px) {
+  .cal-scroll {
+    max-height: max(24rem, calc(100dvh - 23rem));
+    overscroll-behavior: contain;
+  }
+}
+
+.cal-cabecera {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: 68px repeat(var(--cols, 3), minmax(0, 1fr));
+  border-bottom: 2px solid var(--color-tinta);
+  background: var(--color-papel);
+}
+
+.cal-esquina {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--color-papel);
+}
+
+.cal-cuerpo {
+  position: relative;
+  display: grid;
+  grid-template-columns: 68px repeat(var(--cols, 3), minmax(0, 1fr));
+  padding-bottom: 1.5rem;
+}
+
+.cal-eje {
+  position: sticky;
+  left: 0;
+  z-index: 21;
+  background: var(--color-hueso);
+}
+
+.cal-hora {
+  position: absolute;
+  right: 0.55rem;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.cal-hora-primera {
+  transform: none;
+}
+
+.cal-columna {
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--px-hora, 104px) / 2 - 1px),
+      rgba(11, 12, 10, 0.07) calc(var(--px-hora, 104px) / 2 - 1px),
+      rgba(11, 12, 10, 0.07) calc(var(--px-hora, 104px) / 2)
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--px-hora, 104px) - 1px),
+      rgba(11, 12, 10, 0.16) calc(var(--px-hora, 104px) - 1px),
+      rgba(11, 12, 10, 0.16) var(--px-hora, 104px)
+    );
+}
+
+.bloque-cita {
+  position: absolute;
+  top: 0;
+  left: 3px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: calc(100% - 6px);
+  overflow: hidden;
+  padding: 0.32rem 0.5rem;
+  border: 1.5px solid var(--color-tinta);
+  border-radius: 0.8rem;
+  background: #ffffff;
+  color: var(--color-tinta);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 0 rgba(11, 12, 10, 0.16);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.bloque-cita:hover {
+  transform: translateY(-1px);
+  box-shadow: 4px 4px 0 0 var(--color-tinta);
+  z-index: 16;
+}
+
+.bloque-cita:focus-visible {
+  z-index: 17;
+  outline-offset: 2px;
+}
+
+.bloque-cita[data-estado='EN_ATENCION'] {
+  z-index: 5;
+  border-width: 2px;
+  background: var(--color-lima);
+  box-shadow:
+    3px 3px 0 0 var(--color-tinta),
+    0 0 0 4px rgba(200, 255, 61, 0.35);
+}
+
+.bloque-cita[data-estado='EN_ATENCION']:hover {
+  z-index: 16;
+  box-shadow:
+    4px 4px 0 0 var(--color-tinta),
+    0 0 0 4px rgba(200, 255, 61, 0.4);
+}
+
+.bloque-cita[data-estado='PENDIENTE'] {
+  background: var(--color-ambar);
+}
+
+.bloque-cita[data-estado='COMPLETADA'],
+.bloque-cita[data-estado='NO_ASISTIO'],
+.bloque-cita[data-estado='CANCELADA'],
+.bloque-cita[data-estado='EXPIRADA'] {
+  border-style: dashed;
+  border-color: #9da192;
+  background-color: #ebe7db;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 7px,
+    rgba(11, 12, 10, 0.05) 7px 13px
+  );
+  color: #4f5547;
+  box-shadow: none;
+}
+
+.bloque-cita[data-estado='COMPLETADA']:hover,
+.bloque-cita[data-estado='NO_ASISTIO']:hover,
+.bloque-cita[data-estado='CANCELADA']:hover {
+  transform: translateY(-1px);
+  box-shadow: 3px 3px 0 0 #9da192;
+}
+
+.bloque-cita.con-aviso {
+  box-shadow: 3px 3px 0 0 var(--color-naranja);
+}
+
+.bloque-cita.con-aviso:hover {
+  box-shadow: 4px 4px 0 0 var(--color-naranja);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.08rem 0.38rem;
+  border: 1px solid var(--color-tinta);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tag-atencion {
+  border-color: var(--color-tinta);
+  background: var(--color-tinta);
+  color: var(--color-lima);
+}
+
+.tag-aviso {
+  border-color: var(--color-tinta);
+  background: var(--color-naranja);
+  color: var(--color-tinta);
+}
+
+.tag-pendiente {
+  background: var(--color-tinta);
+  color: var(--color-ambar);
+}
+
+.tag-completada,
+.tag-no-asistio,
+.tag-cancelada {
+  border-color: #7c8172;
+  background: transparent;
+  color: #4f5547;
+}
+
+.cal-ahora {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 68px;
+  z-index: 1;
+  height: 0;
+  border-top: 2px solid var(--color-terracota);
+  pointer-events: none;
+}
+
+.cal-ahora::before {
+  content: '';
+  position: absolute;
+  top: -0.42rem;
+  left: -0.32rem;
+  width: 0.72rem;
+  height: 0.72rem;
+  border: 2px solid var(--color-tinta);
+  border-radius: 999px;
+  background: var(--color-lima);
+}
+
+.cal-ahora-tag {
+  position: absolute;
+  top: -0.74rem;
+  right: 0.6rem;
+  display: inline-flex;
+  align-items: center;
+  height: 1.42rem;
+  padding: 0 0.55rem;
+  border: 1.5px solid var(--color-tinta);
+  border-radius: 999px;
+  background: var(--color-lima);
+  color: var(--color-tinta);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 2px 2px 0 0 var(--color-tinta);
+}
+
+.monograma-a[data-tono='lima'] {
+  background: var(--color-lima);
+}
+
+.monograma-a[data-tono='ambar'] {
+  background: var(--color-ambar);
+}
+
+.monograma-a[data-tono='papel'] {
+  background: var(--color-papel);
+}
+
+.muestra {
+  display: inline-block;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 1.5px solid var(--color-tinta);
+  border-radius: 0.35rem;
+}
+
+.muestra-confirmada {
+  background: #ffffff;
+}
+
+.muestra-pendiente {
+  background: var(--color-ambar);
+}
+
+.muestra-atencion {
+  background: var(--color-lima);
+  box-shadow: 0 0 0 2px rgba(200, 255, 61, 0.45);
+}
+
+.muestra-completada {
+  border-color: #8d9084;
+  background: repeating-linear-gradient(-45deg, #e6e1d3 0 3px, #d3cdbd 3px 6px);
+}
+
+.muestra-aviso {
+  background: var(--color-naranja);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .filtro-chip,
+  .dia-chip,
+  .cita-movil,
+  .bloque-cita {
+    transition: none !important;
+  }
+}
