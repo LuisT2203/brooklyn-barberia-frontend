@@ -206,6 +206,16 @@ export interface TvPublica {
   youtube: TvYoutube | null;
 }
 
+export interface TvVinculacionCreada {
+  codigo: string;
+  solicitudToken: string;
+  expiraEn: string;
+}
+
+export interface TvVinculacionEstadoRespuesta {
+  estado: 'PENDIENTE' | 'APROBADA' | 'EXPIRADA' | string;
+}
+
 /* ==========================================================================
    Errores de la API pública: siempre se prioriza el `mensaje` del backend.
    Nunca se registran tokens ni cuerpos de error en consola.
@@ -361,6 +371,22 @@ export class PublicoApiService {
   async obtenerTv(token: string): Promise<TvPublica> {
     return firstValueFrom(
       this.http.get<TvPublica>(`/api/publico/tv/${encodeURIComponent(token)}`),
+    );
+  }
+
+  /** Vinculación de TV: la pantalla sin token pide un código de 6 dígitos (vence en 10 min). */
+  async crearVinculacionTv(): Promise<TvVinculacionCreada> {
+    return firstValueFrom(
+      this.http.post<TvVinculacionCreada>('/api/publico/tv/vinculaciones', null),
+    );
+  }
+
+  /** La TV consulta su solicitud: PENDIENTE, APROBADA (ya puede usar su token) o EXPIRADA. */
+  async consultarVinculacionTv(solicitudToken: string): Promise<TvVinculacionEstadoRespuesta> {
+    return firstValueFrom(
+      this.http.get<TvVinculacionEstadoRespuesta>(
+        `/api/publico/tv/vinculaciones/${encodeURIComponent(solicitudToken)}`,
+      ),
     );
   }
 }

@@ -1135,3 +1135,147 @@ select.input {
 }
 
 } /* @layer components */
+
+/* ===== Pantalla TV: vinculación y reintento de video ===== */
+/* --------------------- Vinculacion de la TV (codigo + QR) --------------------- */
+
+.tv-vinc-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1.2rem, 4vw, 3.25rem);
+}
+
+.tv-vinc-codigo-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.tv-vinc-etiqueta {
+  margin: 0;
+  color: var(--color-salvia);
+  font-family: var(--font-mono);
+  font-size: clamp(0.56rem, 1.25vw, 0.78rem);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.tv-vinc-codigo {
+  margin: clamp(0.5rem, 1.4vh, 1rem) 0 0;
+  padding: clamp(0.65rem, 1.5vh, 1.05rem) clamp(1.25rem, 3vw, 2.6rem);
+  border: 2px solid var(--tv-marca);
+  border-radius: clamp(0.9rem, 1.8vw, 1.6rem);
+  background: var(--tv-marca);
+  color: var(--tv-marca-texto);
+  font-family: var(--font-display);
+  font-size: clamp(2.6rem, 7.5vw, 6.4rem);
+  line-height: 0.9;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tv-marca) 22%, transparent);
+}
+
+.tv-vinc-nota {
+  margin: clamp(0.55rem, 1.3vh, 0.9rem) 0 0;
+  color: var(--color-salvia);
+  font-size: clamp(0.72rem, 1.35vw, 0.95rem);
+}
+
+.tv-vinc-error {
+  margin: 0.55rem 0 0;
+  color: var(--color-naranja);
+  font-size: clamp(0.72rem, 1.35vw, 0.95rem);
+  font-weight: 600;
+}
+
+.tv-vinc-qr-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.45rem, 1vh, 0.7rem);
+}
+
+.tv-vinc-qr {
+  width: clamp(8.5rem, 19vw, 15rem);
+  padding: clamp(0.45rem, 0.9vw, 0.7rem);
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tv-marca) 48%, transparent);
+}
+
+.tv-vinc-qr-texto {
+  margin: 0;
+  color: var(--color-salvia);
+  font-family: var(--font-mono);
+  font-size: clamp(0.5rem, 1.05vw, 0.68rem);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.tv-vinc-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 3.25rem;
+  padding: 0.75rem 1.5rem;
+  border: 2px solid var(--tv-marca);
+  border-radius: 999px;
+  background: var(--tv-marca);
+  color: var(--tv-marca-texto);
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 1.8vw, 1.35rem);
+  line-height: 1;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.tv-vinc-boton:hover {
+  filter: brightness(1.05);
+}
+
+.tv-vinc-boton:focus-visible {
+  outline: 3px solid var(--color-papel);
+  outline-offset: 4px;
+}
+
+.tv-video-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem 0.7rem;
+}
+
+.tv-video-reintentar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.35rem;
+  padding: 0.35rem 0.85rem;
+  border: 1.5px solid color-mix(in srgb, var(--color-papel) 55%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-papel);
+  font-family: var(--font-mono);
+  font-size: clamp(0.52rem, 1vh, 0.68rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tv-video-reintentar:hover {
+  border-color: var(--tv-marca);
+  color: var(--tv-marca);
+}
+
+.tv-video-reintentar:focus-visible {
+  outline: 3px solid var(--tv-marca);
+  outline-offset: 3px;
+}

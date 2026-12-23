@@ -197,6 +197,84 @@
       <!-- ===================== ENLACE + VISTA PREVIA ===================== -->
       <div class="grid min-w-0 gap-5">
         <section
+          #seccionVincular
+          class="min-w-0 rounded-[26px] border-2 border-tinta bg-hueso p-4 shadow-[4px_4px_0_0_#0b0c0a] sm:p-5"
+          aria-labelledby="pant-vincular-titulo"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="etiqueta text-oliva">Vinculación rápida</p>
+              <h2 id="pant-vincular-titulo" class="mt-0.5 font-display text-[2rem] leading-none uppercase">
+                Vincular TV
+              </h2>
+            </div>
+            <span
+              class="hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-tinta bg-lima sm:flex"
+              aria-hidden="true"
+            >
+              <app-icono nombre="tv" [tamano]="21" />
+            </span>
+          </div>
+          <p class="mt-1.5 text-[0.84rem] leading-relaxed text-oliva">
+            En la TV abrí <code>/tv</code>: va a mostrar un <strong class="font-bold text-tinta">código de 6 dígitos</strong>
+            y un QR. Escaneá el QR con el celular o escribí el código acá y confirmá. Al vincular,
+            la TV guarda su acceso y el enlace activo anterior deja de funcionar.
+          </p>
+
+          <form
+            class="mt-3.5 flex flex-col gap-2.5 sm:flex-row sm:items-end"
+            (submit)="vincularTv(); $event.preventDefault()"
+            novalidate
+          >
+            <div class="campo min-w-0 flex-1">
+              <label for="pant-vincular-codigo" class="campo-label">
+                Código que muestra la TV
+                <span class="campo-opcional">6 dígitos</span>
+              </label>
+              <input
+                id="pant-vincular-codigo"
+                name="codigoVincular"
+                type="text"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                maxlength="6"
+                autocomplete="one-time-code"
+                class="input text-center font-mono text-[1.35rem] tracking-[0.35em]"
+                placeholder="000000"
+                aria-describedby="pant-vincular-ayuda"
+                [value]="codigoVincular()"
+                (input)="alCambiarCodigoVincular($event)"
+                [disabled]="vinculando()"
+              />
+              <p id="pant-vincular-ayuda" class="ayuda">
+                También podés pegar el código con espacio (por ejemplo 123 456).
+              </p>
+            </div>
+            <button
+              type="submit"
+              class="btn btn-tinta min-h-12 w-full sm:w-auto"
+              [disabled]="vinculando() || codigoVincular().length !== 6"
+            >
+              <app-icono [nombre]="vinculando() ? 'reiniciar' : 'tv'" [tamano]="17" />
+              {{ vinculando() ? 'Vinculando…' : 'Vincular TV' }}
+            </button>
+          </form>
+
+          @if (errorVincular(); as mensaje) {
+            <div class="alerta-caja alerta-caja-error mt-3" role="alert">
+              <app-icono nombre="alerta" [tamano]="18" class="mt-0.5 shrink-0" />
+              <span class="min-w-0">{{ mensaje }}</span>
+            </div>
+          }
+          @if (mensajeVincular(); as mensaje) {
+            <p class="mt-3 flex items-start gap-1.5 text-[0.82rem] leading-snug font-semibold text-tinta" role="status">
+              <app-icono nombre="check" [tamano]="15" class="mt-0.5 shrink-0" />
+              <span>{{ mensaje }}</span>
+            </p>
+          }
+        </section>
+
+        <section
           class="min-w-0 rounded-[26px] border-2 border-tinta bg-hueso p-4 shadow-[4px_4px_0_0_#0b0c0a] sm:p-5"
           aria-labelledby="pant-enlace-titulo"
         >

@@ -72,6 +72,17 @@ export class PantallaAdminService {
     );
   }
 
+  /** Aprueba el código de 6 dígitos que muestra la TV; reemplaza el enlace activo. */
+  async vincular(codigo: string): Promise<PantallaConfig> {
+    return this.ejecutar(() =>
+      this.http.post<PantallaConfig>(
+        '/api/admin/pantalla/vincular',
+        { codigo },
+        { withCredentials: true },
+      ),
+    );
+  }
+
   /** URL absoluta para copiar/abrir la TV en este origen. */
   urlTvAbsoluta(urlTv: string): string {
     const origen = typeof window !== 'undefined' ? window.location.origin : '';

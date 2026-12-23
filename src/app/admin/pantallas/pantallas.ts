@@ -7,6 +7,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { mensajeErrorApi } from '../../core/catalogo-admin.service';
 import {
@@ -36,9 +37,11 @@ export class AdminPantallas {
   private readonly svc = inject(PantallaAdminService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly toast = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
 
   private readonly dialogoRotar = viewChild.required<ElementRef<HTMLDialogElement>>('dlgRotar');
   private readonly btnConfirmarRotar = viewChild<ElementRef<HTMLButtonElement>>('btnConfirmarRotar');
+  private readonly seccionVincular = viewChild<ElementRef<HTMLElement>>('seccionVincular');
 
   // Configuración
   readonly cargando = signal(true);
@@ -60,6 +63,12 @@ export class AdminPantallas {
   readonly errorEnlace = signal<string | null>(null);
   readonly mensajeEnlace = signal<string | null>(null);
   readonly copiado = signal<'ok' | 'error' | null>(null);
+
+  // Vinculación de la TV por código (el QR del TV abre esta página con ?vincular=123456)
+  readonly codigoVincular = signal('');
+  readonly vinculando = signal(false);
+  readonly errorVincular = signal<string | null>(null);
+  readonly mensajeVincular = signal<string | null>(null);
 
   readonly nombreLimpio = computed(() => this.nombre().trim().replace(/\s+/g, ' '));
   readonly urlLimpia = computed(() => this.youtubeUrl().trim());
@@ -93,6 +102,14 @@ export class AdminPantallas {
 
   constructor() {
     void this.cargar();
+    const codigoQr = this.route.snapshot.queryParamMap.get('vincular');
+    if (codigoQr) {
+      this.codigoVincular.set(codigoQr.replace(/\D/g, '').slice(0, 6));
+      setTimeout(
+        () => this.seccionVincular()?.nativeElement.scrollIntoView({ block: 'start', behavior: 'smooth' }),
+        80,
+      );
+    }
   }
 
   // ---------------------------------------------------------------- Carga / guardado
@@ -191,6 +208,41 @@ export class AdminPantallas {
       );
     } finally {
       this.guardando.set(false);
+    }
+  }
+
+  // ---------------------------------------------------------------- Vincular TV por código
+
+  alCambiarCodigoVincular(evento: Event): void {
+    const valor = (evento.target as HTMLInputElement).value.replace(/\D/g, '').slice(0, 6);
+    (evento.target as HTMLInputElement).value = valor;
+    this.codigoVincular.set(valor);
+    this.errorVincular.set(null);
+    this.mensajeVincular.set(null);
+  }
+
+  async vincularTv(): Promise<void> {
+    if (this.vinculando()) return;
+    this.errorVincular.set(null);
+    this.mensajeVincular.set(null);
+    const codigo = this.codigoVincular().trim();
+    if (!/^\d{6}$/.test(codigo)) {
+      this.errorVincular.set('Ingresá el código de 6 dígitos que muestra la TV.');
+      return;
+    }
+    this.vinculando.set(true);
+    try {
+      await this.svc.vincular(codigo);
+      this.tieneEnlace.set(true);
+      this.codigoVincular.set('');
+      this.mensajeVincular.set(
+        'TV vinculada. En unos segundos la pantalla va a mostrar la agenda con su nuevo acceso.',
+      );
+      this.toast.mostrar('TV vinculada.', 'exito');
+    } catch (error) {
+      this.errorVincular.set(mensajeErrorApi(error, 'No se pudo vincular la TV.'));
+    } finally {
+      this.vinculando.set(false);
     }
   }
 

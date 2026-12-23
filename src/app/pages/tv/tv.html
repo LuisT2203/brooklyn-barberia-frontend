@@ -1,5 +1,93 @@
-@if (modo() === 'sin-token' || modo() === 'no-vinculada') {
-  <!-- ===================== /tv sin token o token inválido/vencido ===================== -->
+@if (modo() === 'vinculando') {
+  <!-- ===================== /tv sin enlace: vinculación por código + QR ===================== -->
+  <main class="tv-solo zona-oscura" aria-labelledby="tv-vinculacion-titulo">
+    <div class="tv-fondo" aria-hidden="true"></div>
+    <section
+      class="relative z-[1] w-full max-w-[64rem] rounded-[clamp(1.2rem,2vw,2rem)] border-[1.5px] border-papel/20 bg-white/5 p-6 text-center shadow-[0_0_80px_-30px_var(--tv-marca)] sm:p-10"
+    >
+      <span
+        class="inline-flex h-16 w-16 items-center justify-center rounded-3xl border-2 border-lima bg-lima text-tinta"
+        aria-hidden="true"
+      >
+        <app-icono nombre="tv" [tamano]="40" />
+      </span>
+      <p class="mt-4 font-mono text-[clamp(0.55rem,1.3vw,0.72rem)] font-bold tracking-[0.2em] text-lima uppercase">
+        Brooklyn · Pantalla TV
+      </p>
+      @if (vinculacionEstado() === 'expirada' || vinculacionEstado() === 'error') {
+        <h1
+          id="tv-vinculacion-titulo"
+          class="mt-2.5 font-display text-[clamp(2rem,5vw,3.4rem)] leading-[0.94] break-words text-hueso uppercase"
+        >
+          {{ vinculacionEstado() === 'expirada' ? 'El código venció' : 'No se pudo generar el código' }}
+        </h1>
+        <p class="mx-auto mt-3.5 max-w-[36rem] text-[clamp(0.88rem,1.5vw,1.05rem)] leading-relaxed text-salvia">
+          @if (vinculacionEstado() === 'expirada') {
+            Los códigos de vinculación duran 10 minutos. Generá uno nuevo para vincular esta
+            pantalla.
+          } @else {
+            {{ vinculacionError() || 'Revisá la conexión e intentá de nuevo.' }}
+          }
+        </p>
+        <button type="button" class="tv-vinc-boton mt-7" (click)="reintentarVinculacion()">
+          <app-icono nombre="reiniciar" [tamano]="20" />
+          Generar código nuevo
+        </button>
+      } @else {
+        <h1
+          id="tv-vinculacion-titulo"
+          class="mt-2.5 font-display text-[clamp(2rem,5vw,3.4rem)] leading-[0.94] break-words text-hueso uppercase"
+        >
+          Vinculá esta pantalla
+        </h1>
+        <p class="mx-auto mt-3.5 max-w-[44rem] text-[clamp(0.88rem,1.5vw,1.05rem)] leading-relaxed text-salvia">
+          En el celular del dueño, entrá a
+          <strong class="font-bold text-papel">Panel → Pantalla TV → Vincular TV</strong>, escaneá
+          el QR o escribí este código:
+        </p>
+        @if (vinculacionEstado() === 'creando') {
+          <p
+            class="mt-8 inline-flex items-center gap-2.5 text-[clamp(0.95rem,1.8vw,1.2rem)] font-semibold text-lima"
+            role="status"
+            aria-live="polite"
+          >
+            <span class="tv-spinner" aria-hidden="true"></span>
+            Generando código de vinculación…
+          </p>
+        } @else {
+          <div class="tv-vinc-grid mt-6">
+            <div class="tv-vinc-codigo-wrap">
+              <p class="tv-vinc-etiqueta">Código de vinculación</p>
+              <p class="tv-vinc-codigo" role="status" aria-live="polite">{{ codigoVinculacion() }}</p>
+              <p class="tv-vinc-nota">Vence en 10 minutos y se usa una sola vez.</p>
+              @if (vinculacionError()) {
+                <p class="tv-vinc-error" role="status">{{ vinculacionError() }}</p>
+              }
+            </div>
+            @if (urlVinculacion()) {
+              <div class="tv-vinc-qr-wrap">
+                <div class="tv-vinc-qr">
+                  <app-qr
+                    [texto]="urlVinculacion()"
+                    etiqueta="Código QR para vincular la pantalla TV"
+                    [resolucion]="420"
+                  />
+                </div>
+                <p class="tv-vinc-qr-texto">O escaneá este QR con el celular</p>
+              </div>
+            }
+          </div>
+          <p
+            class="mt-6 font-mono text-[clamp(0.5rem,1.1vw,0.64rem)] font-semibold tracking-[0.14em] text-salvia uppercase"
+          >
+            La pantalla se actualiza sola al aprobar la vinculación · Solo lectura
+          </p>
+        }
+      }
+    </section>
+  </main>
+} @else if (modo() === 'no-vinculada') {
+  <!-- ===================== /tv/:token inválido o vencido ===================== -->
   <main class="tv-solo zona-oscura" aria-labelledby="tv-sin-token-titulo">
     <div class="tv-fondo" aria-hidden="true"></div>
     <section
@@ -14,31 +102,16 @@
       <p class="mt-4 font-mono text-[clamp(0.55rem,1.3vw,0.72rem)] font-bold tracking-[0.2em] text-lima uppercase">
         Brooklyn · Pantalla TV
       </p>
-      @if (modo() === 'no-vinculada') {
-        <h1
-          id="tv-sin-token-titulo"
-          class="mt-2.5 font-display text-[clamp(2rem,5vw,3.4rem)] leading-[0.94] break-words text-hueso uppercase"
-        >
-          Pantalla no vinculada o enlace vencido
-        </h1>
-        <p class="mx-auto mt-3.5 max-w-[34rem] text-[clamp(0.88rem,1.5vw,1.05rem)] leading-relaxed text-salvia">
-          Pedile al dueño que genere un enlace nuevo desde el panel
-          (<strong class="font-bold text-papel">Pantalla TV → Rotar enlace</strong>). Esta pantalla
-          vuelve sola si el enlace recupera el acceso.
-        </p>
-      } @else {
-        <h1
-          id="tv-sin-token-titulo"
-          class="mt-2.5 font-display text-[clamp(2rem,5vw,3.4rem)] leading-[0.94] break-words text-hueso uppercase"
-        >
-          Pantalla no vinculada
-        </h1>
-        <p class="mx-auto mt-3.5 max-w-[34rem] text-[clamp(0.88rem,1.5vw,1.05rem)] leading-relaxed text-salvia">
-          Pedile al dueño el enlace de TV desde el panel:
-          <strong class="font-bold text-papel">Pantalla TV → Generar enlace de TV</strong>, y abrí
-          esa dirección en esta pantalla.
-        </p>
-      }
+      <h1
+        id="tv-sin-token-titulo"
+        class="mt-2.5 font-display text-[clamp(2rem,5vw,3.4rem)] leading-[0.94] break-words text-hueso uppercase"
+      >
+        Pantalla no vinculada o enlace vencido
+      </h1>
+      <p class="mx-auto mt-3.5 max-w-[34rem] text-[clamp(0.88rem,1.5vw,1.05rem)] leading-relaxed text-salvia">
+        Abrí <strong class="font-bold text-papel">/tv</strong> en esta pantalla para generar un
+        código de vinculación nuevo, o pedile al dueño que rote el enlace desde el panel.
+      </p>
       <p class="mt-5 font-mono text-[clamp(0.5rem,1.1vw,0.64rem)] font-semibold tracking-[0.14em] text-salvia uppercase">
         Solo lectura · La agenda se actualiza cada 10 segundos
       </p>
@@ -97,7 +170,13 @@
               <p class="tv-video-etiqueta">
                 YouTube · {{ esPlaylist() ? 'Playlist' : 'Video' }}
               </p>
-              <p class="tv-video-ayuda">Controles nativos en el reproductor</p>
+              <div class="tv-video-acciones">
+                <p class="tv-video-ayuda">Controles nativos en el reproductor</p>
+                <button type="button" class="tv-video-reintentar" (click)="reintentarVideo()">
+                  <app-icono nombre="reiniciar" [tamano]="15" />
+                  Reintentar video
+                </button>
+              </div>
             </div>
           </div>
         </aside>

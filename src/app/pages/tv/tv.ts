@@ -15,6 +15,7 @@ import {
   TvPublica,
   TvYoutube,
   estadoHttpError,
+  mensajeErrorPublico,
 } from '../../core/publico-api.service';
 import { formatearFechaCompleta, inicialDe, urlAbsoluta } from '../../core/formatos';
 import { fechaEnLima, horaEnLima } from '../../core/tiempo-lima';
@@ -27,7 +28,8 @@ import {
 import { Icono } from '../../shared/icono';
 import { QrCode } from '../../shared/qr-code';
 
-type ModoTv = 'sin-token' | 'cargando' | 'no-vinculada' | 'datos';
+type ModoTv = 'cargando' | 'vinculando' | 'no-vinculada' | 'datos';
+type EstadoVinculacion = 'creando' | 'pendiente' | 'aprobada' | 'expirada' | 'error';
 
 interface ColumnaTv {
   barbero: { id: number; nombre: string };
@@ -53,6 +55,8 @@ function textoSobreColor(hex: string): string {
 }
 
 const INTERVALO_POLL_MS = 10_000;
+const INTERVALO_VINCULACION_MS = 2_500;
+const CLAVE_TOKEN_TV = 'barberia.tv.token';
 
 /**
  * Pantalla TV real (`/tv/:token`) y página sin token (`/tv`), solo lectura.
@@ -92,17 +96,35 @@ export class Tv {
   readonly reconectando = signal(false);
   readonly ahora = signal(new Date());
 
+  // Vinculación por código de 6 dígitos (TV sin token): la TV pide el código, muestra QR y
+  // espera aprobación del dueño desde /admin/pantallas; luego guarda su token en localStorage.
+  readonly vinculacionEstado = signal<EstadoVinculacion>('creando');
+  readonly vinculacionCodigo = signal('');
+  readonly vinculacionError = signal<string | null>(null);
+  readonly codigoVinculacion = computed(() => {
+    const codigo = this.vinculacionCodigo();
+    return codigo.length === 6 ? `${codigo.slice(0, 3)} ${codigo.slice(3)}` : codigo;
+  });
+  readonly urlVinculacion = computed(() => {
+    const codigo = this.vinculacionCodigo();
+    return codigo ? urlAbsoluta(`/admin/pantallas?vincular=${codigo}`) : '';
+  });
+
   // YouTube: configuración vigente (solo cambia cuando cambia en el poll).
   readonly ytTipo = signal<TipoYoutube | null>(null);
   readonly ytId = signal<string | null>(null);
+  /** Contador de reintentos manuales del video (recrea el iframe sin recargar la agenda). */
+  readonly ytReintento = signal(0);
 
-  // URL del iframe nativo; se recalcula solo si cambian tipo/id, así el poll no lo recarga.
+  // URL del iframe nativo; se recalcula solo si cambian tipo/id o se pide reintentar.
   readonly iframeSrc = computed<SafeResourceUrl | null>(() => {
     const tipo = this.ytTipo();
     const id = this.ytId();
     if (!tipo || !id) return null;
-    const url = urlEmbedTv(tipo, id);
-    return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
+    const base = urlEmbedTv(tipo, id);
+    if (!base) return null;
+    const url = this.ytReintento() > 0 ? `${base}&reintento=${this.ytReintento()}` : base;
+    return this.sanitizer.bypassSecurityTrustResourceUrl(url);
   });
 
   readonly fechaCabecera = computed(() =>
@@ -164,20 +186,23 @@ export class Tv {
   );
 
   private temporizador: ReturnType<typeof setTimeout> | null = null;
+  private temporizadorVinculacion: ReturnType<typeof setTimeout> | null = null;
   private generacion = 0;
   private enVuelo = false;
+  private generacionVinculacion = 0;
+  private enVueloVinculacion = false;
+  private solicitudVinculacion: string | null = null;
+  private tokenActual: string | null = null;
+  private usandoTokenGuardado = false;
 
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const token = (params.get('token') ?? '').trim();
       if (!token) {
-        this.detenerPolling();
-        this.datos.set(null);
-        this.reconectando.set(false);
-        this.limpiarYoutube();
-        this.modo.set('sin-token');
+        this.iniciarSinTokenDeRuta();
         return;
       }
+      this.usandoTokenGuardado = false;
       this.iniciar(token);
     });
 
@@ -185,13 +210,157 @@ export class Tv {
     this.destroyRef.onDestroy(() => {
       clearInterval(reloj);
       this.detenerPolling();
+      this.detenerVinculacion();
       this.limpiarYoutube();
     });
+  }
+
+  private iniciarSinTokenDeRuta(): void {
+    this.detenerPolling();
+    this.detenerVinculacion();
+    const guardado = this.leerTokenGuardado();
+    if (guardado) {
+      this.usandoTokenGuardado = true;
+      this.iniciar(guardado);
+      return;
+    }
+    this.usandoTokenGuardado = false;
+    void this.iniciarVinculacion();
+  }
+
+  // ------------------------------------------------------------------ Vinculación TV
+
+  /** Pide un código nuevo a la API y arranca el polling de estado (aprobación del dueño). */
+  async iniciarVinculacion(): Promise<void> {
+    this.detenerPolling();
+    this.detenerVinculacion();
+    this.datos.set(null);
+    this.reconectando.set(false);
+    this.limpiarYoutube();
+    this.solicitudVinculacion = null;
+    this.vinculacionCodigo.set('');
+    this.vinculacionError.set(null);
+    this.vinculacionEstado.set('creando');
+    this.modo.set('vinculando');
+    const gen = this.generacionVinculacion;
+    try {
+      const creada = await this.publico.crearVinculacionTv();
+      if (gen !== this.generacionVinculacion) return;
+      this.vinculacionCodigo.set(creada.codigo);
+      this.solicitudVinculacion = creada.solicitudToken;
+      this.vinculacionEstado.set('pendiente');
+      this.programarVinculacion(gen);
+    } catch (error) {
+      if (gen !== this.generacionVinculacion) return;
+      this.vinculacionEstado.set('error');
+      this.vinculacionError.set(
+        mensajeErrorPublico(error, 'No se pudo generar el código de vinculación.'),
+      );
+    }
+  }
+
+  /** Reintenta la vinculación desde cero (código nuevo). */
+  reintentarVinculacion(): void {
+    this.olvidarTokenGuardado();
+    this.usandoTokenGuardado = false;
+    void this.iniciarVinculacion();
+  }
+
+  private programarVinculacion(gen: number): void {
+    this.limpiarTimerVinculacion();
+    this.temporizadorVinculacion = setTimeout(() => {
+      this.temporizadorVinculacion = null;
+      void this.consultarVinculacion(gen);
+    }, INTERVALO_VINCULACION_MS);
+  }
+
+  private async consultarVinculacion(gen: number): Promise<void> {
+    if (gen !== this.generacionVinculacion || this.enVueloVinculacion) return;
+    const solicitud = this.solicitudVinculacion;
+    if (!solicitud) return;
+    this.enVueloVinculacion = true;
+    try {
+      const respuesta = await this.publico.consultarVinculacionTv(solicitud);
+      if (gen !== this.generacionVinculacion) return;
+      this.vinculacionError.set(null);
+      if (respuesta.estado === 'APROBADA') {
+        this.vinculacionEstado.set('aprobada');
+        this.usandoTokenGuardado = true;
+        this.iniciar(solicitud);
+        return;
+      }
+      if (respuesta.estado === 'EXPIRADA') {
+        this.vinculacionEstado.set('expirada');
+        return;
+      }
+      this.programarVinculacion(gen);
+    } catch (error) {
+      if (gen !== this.generacionVinculacion) return;
+      if (estadoHttpError(error) === 404) {
+        this.vinculacionEstado.set('expirada');
+        return;
+      }
+      this.vinculacionError.set(
+        mensajeErrorPublico(error, 'Sin conexión. Reintentando vincular la pantalla.'),
+      );
+      this.programarVinculacion(gen);
+    } finally {
+      if (gen === this.generacionVinculacion) {
+        this.enVueloVinculacion = false;
+      }
+    }
+  }
+
+  private detenerVinculacion(): void {
+    this.generacionVinculacion++;
+    this.enVueloVinculacion = false;
+    this.limpiarTimerVinculacion();
+  }
+
+  private limpiarTimerVinculacion(): void {
+    if (this.temporizadorVinculacion !== null) {
+      clearTimeout(this.temporizadorVinculacion);
+      this.temporizadorVinculacion = null;
+    }
+  }
+
+  private leerTokenGuardado(): string | null {
+    try {
+      const token = typeof localStorage === 'undefined' ? null : localStorage.getItem(CLAVE_TOKEN_TV);
+      return token && token.trim().length === 43 ? token.trim() : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private guardarTokenGuardado(token: string): void {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(CLAVE_TOKEN_TV, token);
+      }
+    } catch {
+      // Sin persistencia: la TV vuelve a pedir vinculación si se recarga.
+    }
+  }
+
+  private olvidarTokenGuardado(): void {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(CLAVE_TOKEN_TV);
+      }
+    } catch {
+      // Sin persistencia.
+    }
   }
 
   // ------------------------------------------------------------------ Polling
 
   private iniciar(token: string): void {
+    this.detenerVinculacion();
+    this.tokenActual = token;
+    this.solicitudVinculacion = null;
+    this.vinculacionCodigo.set('');
+    this.vinculacionError.set(null);
     const gen = ++this.generacion;
     this.limpiarTimer();
     this.enVuelo = false;
@@ -208,16 +377,24 @@ export class Tv {
     try {
       const respuesta = await this.publico.obtenerTv(token);
       if (gen !== this.generacion) return;
+      this.guardarTokenGuardado(token);
       this.aplicar(respuesta);
       this.reconectando.set(false);
       this.modo.set('datos');
     } catch (error) {
       if (gen !== this.generacion) return;
       if (estadoHttpError(error) === 404) {
-        // Token inválido, pantalla inactiva o enlace rotado: sin datos de agenda.
+        // Token inválido, pantalla inactiva o enlace rotado.
         this.datos.set(null);
         this.limpiarYoutube();
         this.reconectando.set(false);
+        if (this.usandoTokenGuardado) {
+          // El enlace guardado en esta TV ya no sirve: pedir vinculación nueva.
+          this.olvidarTokenGuardado();
+          this.usandoTokenGuardado = false;
+          void this.iniciarVinculacion();
+          return;
+        }
         this.modo.set('no-vinculada');
       } else if (this.datos()) {
         // Error de red/servidor con agenda ya cargada: mantener la última y avisar.
@@ -243,7 +420,14 @@ export class Tv {
     if (tipo !== this.ytTipo() || id !== this.ytId()) {
       this.ytTipo.set(tipo);
       this.ytId.set(id);
+      this.ytReintento.set(0);
     }
+  }
+
+  /** Reintenta el video recreando el iframe (misma URL + parámetro de reintento). */
+  reintentarVideo(): void {
+    if (this.ytTipo() === null || this.ytId() === null) return;
+    this.ytReintento.update((n) => n + 1);
   }
 
   private youtubeValido(yt: TvYoutube | null): TvYoutube | null {
@@ -269,6 +453,7 @@ export class Tv {
   private limpiarYoutube(): void {
     this.ytTipo.set(null);
     this.ytId.set(null);
+    this.ytReintento.set(0);
   }
 
   private detenerPolling(): void {
