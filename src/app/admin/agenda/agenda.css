@@ -214,6 +214,16 @@
   outline-offset: -4px;
 }
 
+/* ------------------------------ Lista móvil agrupada por barbero ------------------------------ */
+
+.agenda-grupo-movil + .agenda-grupo-movil {
+  margin-top: 1.4rem;
+}
+
+.agenda-grupo-cabecera + .agenda-grupo-lista {
+  margin-top: 0.625rem;
+}
+
 /* ------------------------------ Calendario escritorio ------------------------------ */
 
 .cal-min {
