@@ -204,6 +204,8 @@ export interface TvPublica {
   barberos: TvBarbero[];
   citas: TvCita[];
   youtube: TvYoutube | null;
+  /** Modo TV ligero: sin video automático ni efectos pesados. */
+  modoLigero?: boolean;
 }
 
 export interface TvVinculacionCreada {

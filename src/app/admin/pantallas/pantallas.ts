@@ -53,6 +53,7 @@ export class AdminPantallas {
   readonly original = signal<PantallaConfig | null>(null);
   readonly nombre = signal('TV local');
   readonly activa = signal(true);
+  readonly modoLigero = signal(false);
   readonly youtubeUrl = signal('');
   readonly youtube = signal<PantallaConfig['youtube']>(null);
   readonly tieneEnlace = signal(false);
@@ -79,6 +80,7 @@ export class AdminPantallas {
     return (
       base.nombre !== this.nombreLimpio() ||
       base.activa !== this.activa() ||
+      (base.modoLigero ?? false) !== this.modoLigero() ||
       (base.youtubeUrl ?? '') !== this.urlLimpia()
     );
   });
@@ -133,6 +135,7 @@ export class AdminPantallas {
     this.original.set({ ...config });
     this.nombre.set(config.nombre);
     this.activa.set(config.activa);
+    this.modoLigero.set(config.modoLigero ?? false);
     this.youtubeUrl.set(config.youtubeUrl ?? '');
     this.youtube.set(config.youtube);
     this.tieneEnlace.set(config.tieneEnlace);
@@ -155,6 +158,12 @@ export class AdminPantallas {
   alternarActiva(): void {
     if (this.guardando()) return;
     this.activa.update((valor) => !valor);
+    this.limpiarMensajes();
+  }
+
+  alternarModoLigero(): void {
+    if (this.guardando()) return;
+    this.modoLigero.update((valor) => !valor);
     this.limpiarMensajes();
   }
 
@@ -184,6 +193,7 @@ export class AdminPantallas {
     const payload: PantallaConfigPayload = {
       youtubeUrl: url || null,
       activa: this.activa(),
+      modoLigero: this.modoLigero(),
     };
     if (nombre) {
       payload.nombre = nombre;

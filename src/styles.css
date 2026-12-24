@@ -1279,3 +1279,54 @@ select.input {
   outline: 3px solid var(--tv-marca);
   outline-offset: 3px;
 }
+
+/* ===== Pantalla TV: modo ligero ===== */
+
+.tv-cargar-video {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.25rem;
+  margin-top: 0.4rem;
+  padding: 0.3rem 0.85rem;
+  border: 1.5px solid color-mix(in srgb, var(--tv-marca) 60%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tv-marca);
+  font-family: var(--font-mono);
+  font-size: clamp(0.5rem, 1vh, 0.66rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tv-cargar-video:hover {
+  background: color-mix(in srgb, var(--tv-marca) 14%, transparent);
+}
+
+.tv-cargar-video:focus-visible {
+  outline: 3px solid var(--tv-marca);
+  outline-offset: 3px;
+}
+
+.tv-root.tv-modo-ligero .tv-fondo {
+  background: #050604;
+}
+
+.tv-root.tv-modo-ligero .tv-logo {
+  box-shadow: 0 0 0 3px rgba(5, 6, 4, 0.9);
+}
+
+.tv-root.tv-modo-ligero .tv-col,
+.tv-root.tv-modo-ligero .tv-agenda--riel,
+.tv-root.tv-modo-ligero .tv-vacio-total,
+.tv-root.tv-modo-ligero .tv-vacio-riel {
+  background: #0b0d09;
+}
+
+.tv-root.tv-modo-ligero .tv-punto {
+  animation: none;
+}

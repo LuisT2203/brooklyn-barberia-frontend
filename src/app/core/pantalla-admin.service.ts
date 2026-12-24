@@ -18,6 +18,7 @@ export interface PantallaConfig {
   id?: number;
   nombre: string;
   activa: boolean;
+  modoLigero: boolean;
   youtubeUrl: string | null;
   youtube: YoutubePantalla | null;
   tieneEnlace: boolean;
@@ -27,6 +28,7 @@ export interface PantallaConfigPayload {
   youtubeUrl: string | null;
   activa: boolean;
   nombre?: string;
+  modoLigero: boolean;
 }
 
 export interface PantallaEnlaceRespuesta {

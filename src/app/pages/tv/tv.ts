@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -115,6 +116,10 @@ export class Tv {
   readonly ytId = signal<string | null>(null);
   /** Contador de reintentos manuales del video (recrea el iframe sin recargar la agenda). */
   readonly ytReintento = signal(0);
+  /** En modo TV ligero el video se carga solo si alguien pulsa "Cargar video". */
+  readonly videoManual = signal(false);
+  readonly modoLigero = computed(() => this.datos()?.modoLigero === true);
+  readonly tieneYoutube = computed(() => this.ytTipo() !== null && this.ytId() !== null);
 
   // URL del iframe nativo; se recalcula solo si cambian tipo/id o se pide reintentar.
   readonly iframeSrc = computed<SafeResourceUrl | null>(() => {
@@ -179,7 +184,9 @@ export class Tv {
     return `${host}/b/${slug}/reservar`;
   });
 
-  readonly youtubeVisible = computed(() => this.ytTipo() !== null && this.ytId() !== null);
+  readonly youtubeVisible = computed(
+    () => this.tieneYoutube() && (!this.modoLigero() || this.videoManual()),
+  );
   readonly esPlaylist = computed(() => this.ytTipo() === 'PLAYLIST');
   readonly tituloIframe = computed(() =>
     this.esPlaylist() ? 'Reproductor de YouTube — playlist' : 'Reproductor de YouTube — video',
@@ -187,6 +194,7 @@ export class Tv {
 
   private temporizador: ReturnType<typeof setTimeout> | null = null;
   private temporizadorVinculacion: ReturnType<typeof setTimeout> | null = null;
+  private relojTimer: ReturnType<typeof setTimeout> | null = null;
   private generacion = 0;
   private enVuelo = false;
   private generacionVinculacion = 0;
@@ -206,9 +214,14 @@ export class Tv {
       this.iniciar(token);
     });
 
-    const reloj = setInterval(() => this.ahora.set(new Date()), 1000);
+    effect(() => {
+      // En modo TV ligero el reloj solo se actualiza al cambiar de minuto.
+      this.modoLigero();
+      this.programarReloj();
+    });
+    this.programarReloj();
     this.destroyRef.onDestroy(() => {
-      clearInterval(reloj);
+      this.limpiarReloj();
       this.detenerPolling();
       this.detenerVinculacion();
       this.limpiarYoutube();
@@ -413,7 +426,12 @@ export class Tv {
   }
 
   private aplicar(respuesta: TvPublica): void {
+    const eraLigero = this.modoLigero();
     this.datos.set(respuesta);
+    const esLigero = this.modoLigero();
+    if (esLigero && !eraLigero) {
+      this.videoManual.set(false);
+    }
     const youtube = this.youtubeValido(respuesta.youtube);
     const tipo = youtube ? (youtube.tipo as TipoYoutube) : null;
     const id = youtube ? youtube.id : null;
@@ -421,6 +439,7 @@ export class Tv {
       this.ytTipo.set(tipo);
       this.ytId.set(id);
       this.ytReintento.set(0);
+      this.videoManual.set(false);
     }
   }
 
@@ -428,6 +447,12 @@ export class Tv {
   reintentarVideo(): void {
     if (this.ytTipo() === null || this.ytId() === null) return;
     this.ytReintento.update((n) => n + 1);
+  }
+
+  /** En modo TV ligero carga el video solo cuando alguien lo pide. */
+  cargarVideoManual(): void {
+    if (!this.tieneYoutube()) return;
+    this.videoManual.set(true);
   }
 
   private youtubeValido(yt: TvYoutube | null): TvYoutube | null {
@@ -454,6 +479,27 @@ export class Tv {
     this.ytTipo.set(null);
     this.ytId.set(null);
     this.ytReintento.set(0);
+    this.videoManual.set(false);
+  }
+
+  private programarReloj(): void {
+    this.limpiarReloj();
+    const ahora = new Date();
+    const espera = this.modoLigero()
+      ? Math.max(1_000, 60_000 - ahora.getSeconds() * 1000 - ahora.getMilliseconds() + 50)
+      : 1_000;
+    this.relojTimer = setTimeout(() => {
+      this.relojTimer = null;
+      this.ahora.set(new Date());
+      this.programarReloj();
+    }, espera);
+  }
+
+  private limpiarReloj(): void {
+    if (this.relojTimer !== null) {
+      clearTimeout(this.relojTimer);
+      this.relojTimer = null;
+    }
   }
 
   private detenerPolling(): void {

@@ -121,6 +121,7 @@
   <!-- ===================== TV EN VIVO ===================== -->
   <main
     class="tv-root zona-oscura"
+    [class.tv-modo-ligero]="modoLigero()"
     [style]="estiloMarca()"
     aria-label="Pantalla TV con la agenda del día"
   >
@@ -145,6 +146,17 @@
         <p class="tv-reloj">
           <span class="sr-only">Hora actual en Lima:</span>{{ reloj() }}
         </p>
+        @if (modoLigero() && tieneYoutube() && !videoManual()) {
+          <button
+            type="button"
+            class="tv-cargar-video"
+            (click)="cargarVideoManual()"
+            aria-label="Cargar video de YouTube en modo TV ligero"
+          >
+            <app-icono nombre="play" [tamano]="13" />
+            Cargar video
+          </button>
+        }
       </div>
     </header>
 
