@@ -358,6 +358,12 @@ Las credenciales demo **no se publican en este README**; las crea el seed local 
 - El QR de “Escaneá para reservar” del pie de la TV pasa de `clamp(2.9rem, 8.2vh, 4.9rem)` (~78 px a 1080p) a **`clamp(6.5rem, 17vh, 11.5rem)`**: **~184 px** en 1920×1080 (imagen interna ~172 px), con marco blanco, borde de marca, título “Escaneá para reservar” más grande y `[resolucion]="420"` para mantener nitidez. En móvil (≤480 px) queda en `6rem`; el QR del estado vacío con video (`.tv-vacio-qr--riel`) también sube a `clamp(7rem, 20vh, 11rem)`.
 - Verificado en local (Playwright + Chrome 1920×1080): sin scroll horizontal ni vertical; QR de 183.6 px visible en modo normal y ligero; decodificado con OpenCV desde la captura → `http://localhost:4200/b/brooklyn/reservar`. `npm run build` OK (`main-E5TJYUN2.js`, `tv` 45.67 kB).
 
+### Actualización 24/12/2026 — Vista previa Open Graph (WhatsApp / redes)
+
+- `public/og-brooklyn.jpg` (1200×630, JPEG ~97 KB, fondo oscuro con marca, claim, URL y captura del landing) + meta tags en `src/index.html`: `og:type`, `og:site_name`, `og:locale`, `og:title`, `og:description`, `og:url`, `og:image` (secure_url, type, width, height, alt) y `twitter:card`/`twitter:title`/`twitter:description`/`twitter:image`.
+- `/b/brooklyn` es SPA estática: Nginx devuelve `index.html` con las etiquetas ya en el HTML inicial (los crawlers de WhatsApp no ejecutan Angular). `og:url` y `og:image` apuntan a `https://brooklyn.terandigital.com/...`; si se cambia de dominio hay que actualizarlos.
+- Para forzar una vista previa nueva tras cambios, compartir con query distinto (p. ej. `?v=2`) o pasar la URL por el Sharing Debugger de Facebook.
+
 ### Histórico — Actualización 21/12/2026 — Pantalla TV Opción A + controles propios de YouTube (IFrame Player API) — versión archivada
 
 > **Versión archivada (no activa).** Esta implementación fue reemplazada por la TV con iframe nativo descrita arriba; está preservada en `barberia/archivo/tv-controles-propios-2026-12-21/` (copia exacta + instrucciones de restauración en su `README.md`). Se conserva este registro como historial de verificación.
