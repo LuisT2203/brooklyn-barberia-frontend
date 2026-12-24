@@ -1,4 +1,4 @@
-# Brooklyn Barbería 2.0 — App Angular (Tajadas 1–6 + bloque de cierre de demo)
+﻿# Brooklyn Barbería 2.0 — App Angular (Tajadas 1–6 + bloque de cierre de demo)
 
 App Angular de **reservas + fidelidad** para **Brooklyn Barbería 2.0** (Jr. Castilla 893, Magdalena del Mar, Lima). Incluye la reserva pública, la gestión de citas por token, la tarjeta de fidelidad web, el escáner de tarjetas (dueño y barbero), el panel del dueño, la agenda del barbero y la **pantalla TV real** conectados al backend real.
 
@@ -360,7 +360,7 @@ Las credenciales demo **no se publican en este README**; las crea el seed local 
 
 ### Actualización 24/12/2026 — Vista previa Open Graph (WhatsApp / redes)
 
-- `public/og-brooklyn.jpg` (1200×630, JPEG ~97 KB, fondo oscuro con marca, claim, URL y captura del landing) + meta tags en `src/index.html`: `og:type`, `og:site_name`, `og:locale`, `og:title`, `og:description`, `og:url`, `og:image` (secure_url, type, width, height, alt) y `twitter:card`/`twitter:title`/`twitter:description`/`twitter:image`.
+- `public/og-brooklyn-v1.jpg` (1200×630, JPEG ~97 KB, fondo oscuro con marca, claim, URL y captura del landing) + meta tags en `src/index.html`: `og:type`, `og:site_name`, `og:locale`, `og:title`, `og:description`, `og:url`, `og:image` (secure_url, type, width, height, alt) y `twitter:card`/`twitter:title`/`twitter:description`/`twitter:image`.
 - `/b/brooklyn` es SPA estática: Nginx devuelve `index.html` con las etiquetas ya en el HTML inicial (los crawlers de WhatsApp no ejecutan Angular). `og:url` y `og:image` apuntan a `https://brooklyn.terandigital.com/...`; si se cambia de dominio hay que actualizarlos.
 - Para forzar una vista previa nueva tras cambios, compartir con query distinto (p. ej. `?v=2`) o pasar la URL por el Sharing Debugger de Facebook.
 
