@@ -1,0 +1,610 @@
+<div class="px-4 pt-5 pb-16 sm:px-7 sm:pt-6 xl:px-9 xl:pt-8">
+  <!-- ===================== CABECERA ===================== -->
+  <header class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+    <div class="min-w-0">
+      <p class="etiqueta text-oliva">Panel · Análisis</p>
+      <h1 class="mt-1.5 font-display text-[clamp(2.5rem,4.6vw,3.6rem)] leading-[0.9] uppercase">
+        Estadísticas
+      </h1>
+      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-oliva">
+        Ingresos estimados, servicios realizados, desempeño del equipo y comportamiento de clientes
+        a partir de las citas ya registradas.
+      </p>
+    </div>
+    @if (datos(); as d) {
+      <span class="chip chip-lima w-fit">
+        {{ fechaCorta(d.desde) }} → {{ fechaCorta(d.hasta) }}
+      </span>
+    }
+  </header>
+
+  <!-- ===================== FILTROS ===================== -->
+  <section class="panel-reporte mt-5" aria-labelledby="est-filtros-titulo">
+    <div class="flex flex-col gap-3.5 xl:flex-row xl:items-end xl:justify-between">
+      <div class="min-w-0">
+        <p id="est-filtros-titulo" class="etiqueta text-oliva">Período</p>
+        <div class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Períodos rápidos">
+          @for (p of presets; track p.id) {
+            <button
+              type="button"
+              class="btn btn-sm min-h-10"
+              [class.btn-tinta]="presetActivo() === p.id"
+              [class.btn-linea]="presetActivo() !== p.id"
+              [attr.aria-pressed]="presetActivo() === p.id"
+              (click)="aplicarPreset(p.id)"
+            >
+              {{ p.etiqueta }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <form
+        class="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:flex-wrap sm:items-end"
+        (submit)="enviarFiltro($event)"
+        novalidate
+      >
+        <div class="campo min-w-0 sm:w-[10.5rem]">
+          <label for="est-desde" class="campo-label">Desde</label>
+          <input
+            id="est-desde"
+            type="date"
+            class="input min-h-11!"
+            [value]="desde()"
+            (input)="cambiarDesde($event)"
+            [attr.aria-invalid]="rangoInvalido() ? 'true' : null"
+            aria-describedby="est-rango-ayuda"
+          />
+        </div>
+        <div class="campo min-w-0 sm:w-[10.5rem]">
+          <label for="est-hasta" class="campo-label">Hasta</label>
+          <input
+            id="est-hasta"
+            type="date"
+            class="input min-h-11!"
+            [value]="hasta()"
+            (input)="cambiarHasta($event)"
+            [attr.aria-invalid]="rangoInvalido() ? 'true' : null"
+            aria-describedby="est-rango-ayuda"
+          />
+        </div>
+        <button
+          type="submit"
+          class="btn btn-lima btn-sm col-span-2 min-h-11 sm:col-span-1"
+          [disabled]="cargando() || rangoInvalido()"
+        >
+          <app-icono nombre="buscar" [tamano]="15" />
+          {{ cargando() ? 'Cargando…' : 'Actualizar' }}
+        </button>
+      </form>
+    </div>
+
+    @if (rangoInvalido()) {
+      <p class="alerta-caja alerta-caja-error mt-3" role="alert">
+        <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+        <span>La fecha inicial no puede ser posterior a la fecha final.</span>
+      </p>
+    }
+
+    <p id="est-rango-ayuda" class="mt-2.5 text-[0.78rem] leading-snug text-oliva">
+      Fechas en hora de Lima (America/Lima). Rango máximo: 366 días. Si no eliges fechas, se usa el
+      mes en curso hasta hoy.
+    </p>
+  </section>
+
+  <!-- ===================== ERROR ===================== -->
+  @if (error()) {
+    <div class="alerta-caja alerta-caja-error mt-4" role="alert">
+      <app-icono nombre="alerta" [tamano]="18" class="mt-0.5 shrink-0" />
+      <div class="min-w-0">
+        <p class="font-semibold">No se pudieron cargar las estadísticas.</p>
+        <p class="mt-0.5">{{ error() }}</p>
+        <button type="button" class="btn btn-linea btn-sm mt-2.5 min-h-11" (click)="reintentar()">
+          <app-icono nombre="reiniciar" [tamano]="15" />
+          Reintentar
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- ===================== CONTENIDO ===================== -->
+  @if (cargando() && !datos()) {
+    <div
+      class="mt-4 flex items-center gap-3 rounded-[22px] border-2 border-dashed border-tinta/30 bg-hueso p-6 text-sm text-oliva"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="cargando-spinner" aria-hidden="true"></span>
+      Cargando estadísticas…
+    </div>
+  } @else if (datos(); as d) {
+    <div class="alerta-caja alerta-caja-info mt-4" role="note">
+      <app-icono nombre="info" [tamano]="18" class="mt-0.5 shrink-0" />
+      <p class="min-w-0">
+        <strong class="font-semibold text-tinta">Ingresos estimados:</strong> suma del precio de
+        lista guardado en cada cita completada del período. No incluye visitas sin cita, descuentos,
+        propinas ni medios de pago porque el sistema todavía no los registra.
+      </p>
+    </div>
+
+    @if (d.resumen.citasTotales === 0) {
+      <div
+        class="mt-3 flex items-start gap-3 rounded-2xl border-2 border-dashed border-tinta/30 bg-hueso p-4 text-sm text-oliva"
+        role="status"
+      >
+        <app-icono nombre="calendario" [tamano]="20" class="mt-0.5 shrink-0" />
+        <span>
+          No hay citas registradas en este período. Prueba con otro rango; los movimientos de
+          fidelidad del período se muestran igual.
+        </span>
+      </div>
+    }
+
+    <!-- ===================== TARJETAS RESUMEN ===================== -->
+    <section class="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4" aria-label="Resumen del período">
+      <article class="stat-card stat-card-destacada">
+        <p class="stat-etiqueta">Ingresos estimados</p>
+        <p class="stat-valor">{{ formatearMonto(d.resumen.ingresosTotales) }}</p>
+        <p class="stat-pie">
+          {{ d.resumen.serviciosCompletados }}
+          {{ d.resumen.serviciosCompletados === 1 ? 'servicio completado' : 'servicios completados' }}
+        </p>
+      </article>
+      <article class="stat-card">
+        <p class="stat-etiqueta">Ticket promedio</p>
+        <p class="stat-valor">{{ formatearMonto(d.resumen.ticketPromedio) }}</p>
+        <p class="stat-pie">Por cita completada</p>
+      </article>
+      <article class="stat-card">
+        <p class="stat-etiqueta">Citas totales</p>
+        <p class="stat-valor">{{ d.resumen.citasTotales }}</p>
+        <p class="stat-pie">
+          {{ d.resumen.reservasPublicas }} por link · {{ d.resumen.reservasManuales }} manuales
+        </p>
+      </article>
+      <article class="stat-card">
+        <p class="stat-etiqueta">Clientes atendidos</p>
+        <p class="stat-valor">{{ d.resumen.clientesAtendidos }}</p>
+        <p class="stat-pie">
+          {{ d.resumen.clientesNuevos }} nuevos · {{ d.resumen.clientesRecurrentes }} recurrentes
+        </p>
+      </article>
+    </section>
+
+    <!-- ===================== INGRESOS POR DÍA ===================== -->
+    <section class="panel-reporte mt-4" aria-labelledby="est-ingresos-dia">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div class="min-w-0">
+          <p class="etiqueta text-oliva">Serie diaria</p>
+          <h2
+            id="est-ingresos-dia"
+            class="mt-0.5 font-display text-[1.7rem] leading-none uppercase"
+          >
+            Ingresos por día
+          </h2>
+        </div>
+        <div class="text-right">
+          @if (mejorDia(); as md) {
+            <p class="font-mono text-[0.62rem] font-bold tracking-[0.05em] text-oliva uppercase">
+              Mejor día: {{ fechaCorta(md.fecha) }} · {{ formatearMonto(md.ingresos) }}
+            </p>
+          }
+          <p class="font-mono text-[0.58rem] font-bold tracking-[0.08em] text-oliva uppercase">
+            {{ d.serieDiaria.length }} {{ d.serieDiaria.length === 1 ? 'día' : 'días' }}
+          </p>
+        </div>
+      </div>
+
+      <div
+        class="grafico-dias mt-4"
+        role="img"
+        [attr.aria-label]="
+          'Ingresos estimados por día entre ' +
+          fechaCorta(d.desde) +
+          ' y ' +
+          fechaCorta(d.hasta)
+        "
+      >
+        @for (dia of d.serieDiaria; track dia.fecha) {
+          <div class="dia-columna" [attr.title]="tituloDia(dia)">
+            <span class="dia-valor">
+              @if (esRangoCorto() && dia.ingresos > 0) {
+                {{ formatearMontoCorto(dia.ingresos) }}
+              }
+            </span>
+            <span class="dia-pista" aria-hidden="true">
+              <span
+                class="dia-barra"
+                [class.dia-barra-cero]="dia.ingresos === 0"
+                [style.height.%]="alturaIngresoDia(dia)"
+              ></span>
+            </span>
+            <span class="dia-etiqueta">{{ dia.fecha.slice(8, 10) }}</span>
+          </div>
+        }
+      </div>
+      <p class="mt-1.5 text-[0.74rem] leading-snug text-oliva">
+        La etiqueta inferior es el día del mes. Pasa el cursor o toca cada barra para ver citas,
+        servicios completados e ingresos del día.
+      </p>
+    </section>
+
+    <!-- ===================== GRID DE REPORTES ===================== -->
+    <div class="mt-4 grid gap-4 xl:grid-cols-2">
+      <!-- Servicios -->
+      <section class="panel-reporte" aria-labelledby="est-servicios-titulo">
+        <div class="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p class="etiqueta text-oliva">Ranking</p>
+            <h2
+              id="est-servicios-titulo"
+              class="mt-0.5 font-display text-[1.7rem] leading-none uppercase"
+            >
+              Servicios realizados
+            </h2>
+          </div>
+          <p class="font-mono text-[0.6rem] font-bold tracking-[0.07em] text-oliva uppercase">
+            Solo citas completadas
+          </p>
+        </div>
+        @if (d.porServicio.length === 0) {
+          <p class="mt-4 rounded-2xl border-2 border-dashed border-tinta/25 bg-papel px-3.5 py-4 text-sm text-oliva">
+            Todavía no hay servicios completados en este período.
+          </p>
+        } @else {
+          <ol class="mt-3 space-y-2.5">
+            @for (s of d.porServicio; track s.servicio; let i = $index) {
+              <li class="rounded-2xl border-2 border-tinta/15 bg-white px-3 py-2.5">
+                <div class="flex items-start justify-between gap-3">
+                  <p class="min-w-0 text-[0.95rem] leading-snug font-bold">
+                    <span class="mr-1.5 font-mono text-[0.66rem] text-oliva">{{
+                      numeroDos(i + 1)
+                    }}</span>
+                    {{ s.servicio }}
+                  </p>
+                  <p class="shrink-0 text-right font-mono text-[0.8rem] font-bold">
+                    {{ formatearMonto(s.ingresos) }}
+                  </p>
+                </div>
+                <div class="mt-1.5 flex items-center gap-2.5">
+                  <span class="barra-pista" aria-hidden="true">
+                    <span
+                      class="barra-relleno"
+                      [style.width.%]="porcentaje(s.ingresos, maxIngresoServicio())"
+                    ></span>
+                  </span>
+                  <span
+                    class="shrink-0 font-mono text-[0.62rem] font-bold tracking-[0.04em] text-oliva uppercase"
+                  >
+                    {{ s.completadas }} {{ s.completadas === 1 ? 'servicio' : 'servicios' }} ·
+                    {{ porcentajeTexto(s.completadas, d.resumen.serviciosCompletados) }}
+                  </span>
+                </div>
+              </li>
+            }
+          </ol>
+        }
+      </section>
+
+      <!-- Barberos -->
+      <section class="panel-reporte" aria-labelledby="est-barberos-titulo">
+        <div class="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p class="etiqueta text-oliva">Equipo</p>
+            <h2
+              id="est-barberos-titulo"
+              class="mt-0.5 font-display text-[1.7rem] leading-none uppercase"
+            >
+              Por barbero
+            </h2>
+          </div>
+          <p class="font-mono text-[0.6rem] font-bold tracking-[0.07em] text-oliva uppercase">
+            Ordenado por ingresos
+          </p>
+        </div>
+        @if (d.porBarbero.length === 0) {
+          <p class="mt-4 rounded-2xl border-2 border-dashed border-tinta/25 bg-papel px-3.5 py-4 text-sm text-oliva">
+            No hay citas asignadas a barberos en este período.
+          </p>
+        } @else {
+          <div class="mt-3 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+            @for (b of d.porBarbero; track b.barberoId) {
+              <article class="flex flex-col rounded-2xl border-2 border-tinta bg-white p-3.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <p class="truncate text-[1rem] leading-tight font-bold">
+                      {{ b.barberoNombre }}
+                    </p>
+                    <p
+                      class="mt-0.5 font-mono text-[0.6rem] font-bold tracking-[0.05em] text-oliva uppercase"
+                    >
+                      {{ b.completadas }} completadas · {{ b.citasTotales }}
+                      {{ b.citasTotales === 1 ? 'cita' : 'citas' }}
+                    </p>
+                  </div>
+                  <p class="shrink-0 text-right font-mono text-[0.86rem] font-bold">
+                    {{ formatearMonto(b.ingresos) }}
+                  </p>
+                </div>
+                <div class="mt-2.5 barra-pista" aria-hidden="true">
+                  <span
+                    class="barra-relleno"
+                    [style.width.%]="porcentaje(b.ingresos, maxIngresoBarbero())"
+                  ></span>
+                </div>
+                <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+                  <span class="chip-mini">Ticket {{ formatearMonto(b.ticketPromedio) }}</span>
+                  @if (b.canceladas > 0) {
+                    <span class="chip-mini chip-mini-tenue">
+                      {{ b.canceladas }} {{ b.canceladas === 1 ? 'cancelada' : 'canceladas' }}
+                    </span>
+                  }
+                  @if (b.noAsistio > 0) {
+                    <span class="chip-mini chip-mini-alerta">
+                      {{ b.noAsistio }} {{ b.noAsistio === 1 ? 'no-show' : 'no-shows' }}
+                    </span>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- Estados -->
+      <section class="panel-reporte" aria-labelledby="est-estados-titulo">
+        <div class="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p class="etiqueta text-oliva">Agenda</p>
+            <h2
+              id="est-estados-titulo"
+              class="mt-0.5 font-display text-[1.7rem] leading-none uppercase"
+            >
+              Estado de las citas
+            </h2>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <span class="chip-mini">
+              Cancelación {{ porcentajeTexto(d.resumen.citasCanceladas, d.resumen.citasTotales) }}
+            </span>
+            <span class="chip-mini">
+              No-show {{ porcentajeTexto(d.resumen.citasNoAsistio, d.resumen.citasTotales) }}
+            </span>
+          </div>
+        </div>
+        <ul class="mt-3.5 space-y-2">
+          @for (e of d.porEstado; track e.estado) {
+            <li class="flex items-center gap-2.5">
+              <span class="w-[8.7rem] shrink-0 sm:w-[9.5rem]">
+                <span [class]="claseEstado(e.estado)">
+                  <app-icono [nombre]="iconoEstado(e.estado)" [tamano]="11" />
+                  {{ etiquetaEstado(e.estado) }}
+                </span>
+              </span>
+              <span class="barra-pista flex-1" aria-hidden="true">
+                <span
+                  class="barra-relleno"
+                  [class.barra-relleno-tenue]="e.cantidad === 0"
+                  [style.width.%]="porcentaje(e.cantidad, d.resumen.citasTotales)"
+                ></span>
+              </span>
+              <span class="w-8 shrink-0 text-right font-mono text-[0.78rem] font-bold tabular-nums">
+                {{ e.cantidad }}
+              </span>
+            </li>
+          }
+        </ul>
+        <p class="mt-3 text-[0.74rem] leading-snug text-oliva">
+          Las tasas se calculan sobre el total de citas agendadas del período.
+        </p>
+      </section>
+
+      <!-- Demanda -->
+      <section class="panel-reporte" aria-labelledby="est-demanda-titulo">
+        <div class="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p class="etiqueta text-oliva">Horarios</p>
+            <h2
+              id="est-demanda-titulo"
+              class="mt-0.5 font-display text-[1.7rem] leading-none uppercase"
+            >
+              Demanda
+            </h2>
+          </div>
+          <p class="font-mono text-[0.6rem] font-bold tracking-[0.07em] text-oliva uppercase">
+            Citas agendadas por día y hora
+          </p>
+        </div>
+
+        <div class="mt-3.5 grid gap-5 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+          <div>
+            <p class="etiqueta-sm text-oliva">Por día de la semana</p>
+            <ul class="mt-2.5 space-y-2">
+              @for (ds of d.porDiaSemana; track ds.dia) {
+                <li class="flex items-center gap-2">
+                  <span class="w-8 shrink-0 font-mono text-[0.62rem] font-bold text-oliva">
+                    {{ ds.dia }}
+                  </span>
+                  <span class="barra-pista flex-1" aria-hidden="true">
+                    <span
+                      class="barra-relleno"
+                      [class.barra-relleno-tenue]="ds.citas === 0"
+                      [style.width.%]="porcentaje(ds.citas, maxDiaSemana())"
+                    ></span>
+                  </span>
+                  <span class="w-6 text-right font-mono text-[0.72rem] font-bold tabular-nums">
+                    {{ ds.citas }}
+                  </span>
+                </li>
+              }
+            </ul>
+          </div>
+
+          <div>
+            <p class="etiqueta-sm text-oliva">Por hora de inicio</p>
+            @if (d.porHora.length === 0) {
+              <p class="mt-2.5 rounded-xl border-2 border-dashed border-tinta/25 bg-papel px-3 py-3 text-[0.82rem] text-oliva">
+                Sin citas en este período.
+              </p>
+            } @else {
+              <ul class="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-2">
+                @for (h of d.porHora; track h.hora) {
+                  <li class="flex items-center gap-2">
+                    <span class="w-9 shrink-0 font-mono text-[0.62rem] font-bold text-oliva">
+                      {{ h.hora }}
+                    </span>
+                    <span class="barra-pista flex-1" aria-hidden="true">
+                      <span
+                        class="barra-relleno"
+                        [style.width.%]="porcentaje(h.citas, maxHora())"
+                      ></span>
+                    </span>
+                    <span class="w-5 text-right font-mono text-[0.7rem] font-bold tabular-nums">
+                      {{ h.citas }}
+                    </span>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+        <p class="mt-3 text-[0.74rem] leading-snug text-oliva">
+          Cuenta todas las citas agendadas del período, sin importar su estado.
+        </p>
+      </section>
+
+      <!-- Clientes -->
+      <section class="panel-reporte" aria-labelledby="est-clientes-titulo">
+        <div>
+          <p class="etiqueta text-oliva">Personas</p>
+          <h2
+            id="est-clientes-titulo"
+            class="mt-0.5 font-display text-[1.7rem] leading-none uppercase"
+          >
+            Clientes
+          </h2>
+        </div>
+
+        <div class="mt-3.5 grid grid-cols-3 gap-2">
+          <div class="mini-stat">
+            <p class="stat-etiqueta">Atendidos</p>
+            <p class="mini-valor">{{ d.resumen.clientesAtendidos }}</p>
+            <p class="mini-pie">Con cita completada</p>
+          </div>
+          <div class="mini-stat">
+            <p class="stat-etiqueta">Nuevos</p>
+            <p class="mini-valor">{{ d.resumen.clientesNuevos }}</p>
+            <p class="mini-pie">1.ª visita completada en el período</p>
+          </div>
+          <div class="mini-stat">
+            <p class="stat-etiqueta">Recurrentes</p>
+            <p class="mini-valor">{{ d.resumen.clientesRecurrentes }}</p>
+            <p class="mini-pie">Ya tenían una visita anterior</p>
+          </div>
+        </div>
+
+        <h3 class="etiqueta mt-4 text-oliva">Top clientes del período</h3>
+        @if (d.topClientes.length === 0) {
+          <p class="mt-2 rounded-2xl border-2 border-dashed border-tinta/25 bg-papel px-3.5 py-3 text-sm text-oliva">
+            Todavía no hay clientes atendidos en este período.
+          </p>
+        } @else {
+          <ol class="mt-2 space-y-1.5">
+            @for (c of d.topClientes; track c.clienteId; let i = $index) {
+              <li
+                class="flex items-center justify-between gap-3 rounded-xl border border-tinta/15 bg-white px-3 py-2"
+              >
+                <span class="flex min-w-0 items-center gap-2">
+                  <span class="font-mono text-[0.64rem] font-bold text-oliva">{{
+                    numeroDos(i + 1)
+                  }}</span>
+                  <span class="truncate text-[0.9rem] font-semibold">{{ c.nombre }}</span>
+                </span>
+                <span
+                  class="shrink-0 text-right font-mono text-[0.64rem] font-semibold text-oliva"
+                >
+                  {{ c.completadas }} {{ c.completadas === 1 ? 'cita' : 'citas' }} ·
+                  <strong class="text-tinta">{{ formatearMonto(c.ingresos) }}</strong>
+                </span>
+              </li>
+            }
+          </ol>
+        }
+      </section>
+
+      <!-- Origen + Fidelidad -->
+      <div class="grid gap-4">
+        <section class="panel-reporte" aria-labelledby="est-origen-titulo">
+          <div>
+            <p class="etiqueta text-oliva">Reservas</p>
+            <h2
+              id="est-origen-titulo"
+              class="mt-0.5 font-display text-[1.7rem] leading-none uppercase"
+            >
+              Origen de las citas
+            </h2>
+          </div>
+          <div class="mt-3.5 grid grid-cols-2 gap-2.5">
+            @for (o of d.porOrigen; track o.origen) {
+              <div class="mini-stat">
+                <p class="stat-etiqueta">
+                  {{ o.origen === 'PUBLICA' ? 'Link público' : 'Cargadas por ti' }}
+                </p>
+                <p class="mini-valor">{{ o.cantidad }}</p>
+                <div class="mt-1.5 barra-pista" aria-hidden="true">
+                  <span
+                    class="barra-relleno"
+                    [style.width.%]="porcentaje(o.cantidad, d.resumen.citasTotales)"
+                  ></span>
+                </div>
+                <p class="mini-pie mt-1.5">
+                  {{ porcentajeTexto(o.cantidad, d.resumen.citasTotales) }} de las citas
+                </p>
+              </div>
+            }
+          </div>
+        </section>
+
+        <section class="panel-reporte" aria-labelledby="est-fidelidad-titulo">
+          <div class="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p class="etiqueta text-oliva">Tarjeta</p>
+              <h2
+                id="est-fidelidad-titulo"
+                class="mt-0.5 font-display text-[1.7rem] leading-none uppercase"
+              >
+                Fidelidad
+              </h2>
+            </div>
+            <p class="font-mono text-[0.58rem] font-bold tracking-[0.08em] text-oliva uppercase">
+              Movimientos del período
+            </p>
+          </div>
+          <div class="mt-3.5 grid grid-cols-2 gap-2">
+            <div class="mini-stat">
+              <p class="stat-etiqueta">Sellos otorgados</p>
+              <p class="mini-valor">{{ d.fidelidad.sellosOtorgados }}</p>
+            </div>
+            <div class="mini-stat">
+              <p class="stat-etiqueta">Sellos descontados</p>
+              <p class="mini-valor">{{ d.fidelidad.sellosDescontados }}</p>
+              <p class="mini-pie">Canjes y ajustes negativos</p>
+            </div>
+            <div class="mini-stat">
+              <p class="stat-etiqueta">Visitas sin cita</p>
+              <p class="mini-valor">{{ d.fidelidad.visitasRegistradas }}</p>
+              <p class="mini-pie">Registradas en el período</p>
+            </div>
+            <div class="mini-stat">
+              <p class="stat-etiqueta">Premios canjeados</p>
+              <p class="mini-valor">{{ d.fidelidad.premiosCanjeados }}</p>
+            </div>
+          </div>
+          <p class="mt-2.5 text-[0.74rem] leading-snug text-oliva">
+            Las visitas sin cita no suman a los ingresos porque hoy no registran monto cobrado.
+          </p>
+        </section>
+      </div>
+    </div>
+  }
+</div>

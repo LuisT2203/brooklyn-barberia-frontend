@@ -41,6 +41,17 @@
         </li>
         <li>
           <a
+            routerLink="/admin/estadisticas"
+            routerLinkActive="sidebar-link-activo"
+            ariaCurrentWhenActive="page"
+            class="sidebar-link"
+          >
+            <app-icono nombre="barras" [tamano]="18" />
+            Estadísticas
+          </a>
+        </li>
+        <li>
+          <a
             routerLink="/admin/clientes"
             routerLinkActive="sidebar-link-activo"
             ariaCurrentWhenActive="page"
@@ -202,6 +213,15 @@
       >
         <app-icono nombre="calendario" [tamano]="16" />
         Agenda
+      </a>
+      <a
+        routerLink="/admin/estadisticas"
+        routerLinkActive="topbar-link-activo"
+        ariaCurrentWhenActive="page"
+        class="topbar-link"
+      >
+        <app-icono nombre="barras" [tamano]="16" />
+        Estadísticas
       </a>
       <a
         routerLink="/admin/servicios"

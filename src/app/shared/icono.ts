@@ -32,6 +32,7 @@ export type IconoNombre =
   | 'info'
   | 'alerta'
   | 'rayo'
+  | 'barras'
   | 'destello'
   | 'salir'
   | 'buscar'
@@ -251,6 +252,12 @@ export type IconoNombre =
         }
         @case ('rayo') {
           <path d="M13 2.5 4.5 13.5H11L10 21.5 19.5 10H13z" />
+        }
+        @case ('barras') {
+          <path d="M4 20V11" />
+          <path d="M10 20V4" />
+          <path d="M16 20v-6" />
+          <path d="M22 20H2" />
         }
         @case ('destello') {
           <path

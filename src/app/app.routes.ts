@@ -48,6 +48,13 @@ export const routes: Routes = [
         loadComponent: () => import('./admin/agenda/agenda').then((m) => m.Agenda),
       },
       {
+        path: 'estadisticas',
+        title: 'Estadísticas · Panel · Brooklyn Barbería 2.0',
+        canActivate: [adminAuthGuard],
+        loadComponent: () =>
+          import('./admin/estadisticas/estadisticas').then((m) => m.AdminEstadisticas),
+      },
+      {
         path: 'servicios',
         title: 'Servicios y equipo · Panel · Brooklyn Barbería 2.0',
         canActivate: [adminAuthGuard],
