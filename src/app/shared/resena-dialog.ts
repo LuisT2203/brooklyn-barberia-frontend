@@ -38,8 +38,7 @@ import { QrCode } from './qr-code';
           {{ titulo() }}
         </h2>
         <p id="resena-desc" class="mt-2 text-sm leading-relaxed text-oliva">
-          Mostrale este QR o pasale el link al cliente para que deje su reseña. Es un paso manual:
-          la solicitud automática por WhatsApp llegará en la fase 2.
+          Muéstrale este QR o pásale el link al cliente para que deje su reseña.
         </p>
 
         <div
@@ -119,7 +118,7 @@ export class ResenaDialog {
 
   readonly titulo = computed(() => {
     const cliente = this.clienteNombre().trim();
-    return `Atención finalizada — pedile una reseña a ${cliente || 'tu cliente'}`;
+    return `Atención finalizada — pídele una reseña a ${cliente || 'tu cliente'}`;
   });
   readonly urlSegura = computed(() => {
     const url = this.url().trim();

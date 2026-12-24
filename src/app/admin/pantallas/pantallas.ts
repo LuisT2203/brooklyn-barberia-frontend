@@ -182,7 +182,7 @@ export class AdminPantallas {
     const nombre = this.nombreLimpio();
     if (url && !/^https?:\/\//i.test(url)) {
       this.urlInvalida.set(true);
-      this.errorGuardar.set('Pegá un enlace de YouTube que empiece con https:// (o http://).');
+      this.errorGuardar.set('Pega un enlace de YouTube que empiece con https:// (o http://).');
       return;
     }
     if (nombre.length > 80) {
@@ -237,7 +237,7 @@ export class AdminPantallas {
     this.mensajeVincular.set(null);
     const codigo = this.codigoVincular().trim();
     if (!/^\d{6}$/.test(codigo)) {
-      this.errorVincular.set('Ingresá el código de 6 dígitos que muestra la TV.');
+      this.errorVincular.set('Ingresa el código de 6 dígitos que muestra la TV.');
       return;
     }
     this.vinculando.set(true);
@@ -295,7 +295,7 @@ export class AdminPantallas {
       this.enlaceReciente.set(respuesta.urlTv);
       this.tieneEnlace.set(true);
       this.mensajeEnlace.set(
-        'Enlace de TV listo. Si había uno anterior, ya no funciona. Copialo o abrilo en la TV ahora.',
+        'Enlace de TV listo. Si había uno anterior, ya no funciona. Cópialo o ábrelo en la TV ahora.',
       );
       this.toast.mostrar('Enlace de TV generado.', 'exito');
     } catch (error) {

@@ -313,7 +313,7 @@ export class GestionCita {
     if (resultado === 'copiado') {
       this.toast.mostrar('Link de gestión copiado. Es personal: quien lo tenga puede gestionar la cita.', 'exito');
     } else if (resultado === 'error') {
-      this.toast.mostrar('No se pudo compartir ni copiar el enlace. Copialo desde la barra del navegador.', 'alerta');
+      this.toast.mostrar('No se pudo compartir ni copiar el enlace. Cópialo desde la barra del navegador.', 'alerta');
     }
   }
 

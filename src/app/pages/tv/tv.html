@@ -23,10 +23,10 @@
         </h1>
         <p class="mx-auto mt-3.5 max-w-[36rem] text-[clamp(0.88rem,1.5vw,1.05rem)] leading-relaxed text-salvia">
           @if (vinculacionEstado() === 'expirada') {
-            Los códigos de vinculación duran 10 minutos. Generá uno nuevo para vincular esta
+            Los códigos de vinculación duran 10 minutos. Genera uno nuevo para vincular esta
             pantalla.
           } @else {
-            {{ vinculacionError() || 'Revisá la conexión e intentá de nuevo.' }}
+            {{ vinculacionError() || 'Revisa la conexión e intenta de nuevo.' }}
           }
         </p>
         <button type="button" class="tv-vinc-boton mt-7" (click)="reintentarVinculacion()">
@@ -38,12 +38,12 @@
           id="tv-vinculacion-titulo"
           class="mt-2.5 font-display text-[clamp(2rem,5vw,3.4rem)] leading-[0.94] break-words text-hueso uppercase"
         >
-          Vinculá esta pantalla
+          Vincula esta pantalla
         </h1>
         <p class="mx-auto mt-3.5 max-w-[44rem] text-[clamp(0.88rem,1.5vw,1.05rem)] leading-relaxed text-salvia">
           En el celular del dueño, entrá a
-          <strong class="font-bold text-papel">Panel → Pantalla TV → Vincular TV</strong>, escaneá
-          el QR o escribí este código:
+          <strong class="font-bold text-papel">Panel → Pantalla TV → Vincular TV</strong>, escanea
+          el QR o escribe este código:
         </p>
         @if (vinculacionEstado() === 'creando') {
           <p
@@ -73,7 +73,7 @@
                     [resolucion]="420"
                   />
                 </div>
-                <p class="tv-vinc-qr-texto">O escaneá este QR con el celular</p>
+                <p class="tv-vinc-qr-texto">O escanea este QR con el celular</p>
               </div>
             }
           </div>
@@ -109,8 +109,8 @@
         Pantalla no vinculada o enlace vencido
       </h1>
       <p class="mx-auto mt-3.5 max-w-[34rem] text-[clamp(0.88rem,1.5vw,1.05rem)] leading-relaxed text-salvia">
-        Abrí <strong class="font-bold text-papel">/tv</strong> en esta pantalla para generar un
-        código de vinculación nuevo, o pedile al dueño que rote el enlace desde el panel.
+        Abre <strong class="font-bold text-papel">/tv</strong> en esta pantalla para generar un
+        código de vinculación nuevo, o pídele al dueño que rote el enlace desde el panel.
       </p>
       <p class="mt-5 font-mono text-[clamp(0.5rem,1.1vw,0.64rem)] font-semibold tracking-[0.14em] text-salvia uppercase">
         Solo lectura · La agenda se actualiza cada 10 segundos
@@ -278,7 +278,7 @@
             <p class="tv-vacio-marca tv-vacio-marca--riel">{{ d.negocio.nombre }}</p>
             <h2 class="tv-vacio-titulo tv-vacio-titulo--riel">No hay citas para hoy</h2>
             <p class="tv-vacio-texto tv-vacio-texto--riel">
-              Reservá tu cita en línea y llegá directo a la silla.
+              Reserva tu cita en línea y llega directo a la silla.
             </p>
             <div class="tv-vacio-qr tv-vacio-qr--riel">
               <app-qr
@@ -287,7 +287,7 @@
                 [resolucion]="360"
               />
             </div>
-            <p class="tv-vacio-riel-pie">Escaneá para reservar</p>
+            <p class="tv-vacio-riel-pie">Escanea para reservar</p>
           </div>
         </section>
       } @else {
@@ -302,7 +302,7 @@
             </span>
             <p class="tv-vacio-marca">{{ d.negocio.nombre }}</p>
             <h2 class="tv-vacio-titulo">No hay citas para hoy</h2>
-            <p class="tv-vacio-texto">Reservá tu cita en línea y llegá directo a la silla.</p>
+            <p class="tv-vacio-texto">Reserva tu cita en línea y llega directo a la silla.</p>
             <div class="tv-vacio-qr">
               <app-qr
                 [texto]="urlReserva()"
@@ -311,7 +311,7 @@
               />
             </div>
             <p class="tv-vacio-link">
-              Reservá tu cita en <strong>{{ textoLinkReserva() }}</strong>
+              Reserva tu cita en <strong>{{ textoLinkReserva() }}</strong>
             </p>
           </div>
         </section>
@@ -320,7 +320,7 @@
 
     <footer class="tv-footer">
       <div class="tv-footer-reserva">
-        <span class="tv-footer-etiqueta">Reservá tu cita en</span>
+        <span class="tv-footer-etiqueta">Reserva tu cita en</span>
         <span class="tv-footer-link">{{ textoLinkReserva() }}</span>
       </div>
       <p class="tv-footer-medio">{{ d.negocio.nombre }} · Solo lectura</p>
@@ -333,7 +333,7 @@
           />
         </div>
         <div class="tv-footer-qr-texto">
-          <p class="tv-footer-qr-titulo">Escaneá para reservar</p>
+          <p class="tv-footer-qr-titulo">Escanea para reservar</p>
           @if (reconectando()) {
             <p class="tv-reconectando" role="status" aria-live="polite">
               <span class="tv-spinner" aria-hidden="true"></span>

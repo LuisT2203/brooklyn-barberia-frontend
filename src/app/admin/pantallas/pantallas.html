@@ -7,8 +7,8 @@
         Pantalla TV
       </h1>
       <p class="mt-2 max-w-2xl text-sm leading-relaxed text-oliva">
-        Configura la TV del local: mostrá la agenda de hoy por barbero, activá o pausá la pantalla,
-        sumá un video o playlist de YouTube y generá el enlace privado que se abre en la TV.
+        Configura la TV del local: muestra la agenda de hoy por barbero, activa o pausa la pantalla,
+        suma un video o playlist de YouTube y genera el enlace privado que se abre en la TV.
       </p>
     </div>
     <span
@@ -113,9 +113,9 @@
               aria-describedby="pant-youtube-ayuda"
             />
             <p id="pant-youtube-ayuda" class="ayuda">
-              Pegá el link de un video (<code>youtube.com/watch?v=…</code>, <code>youtu.be/…</code>,
+              Pega el link de un video (<code>youtube.com/watch?v=…</code>, <code>youtu.be/…</code>,
               <code>shorts/…</code>, <code>embed/…</code>) o de una playlist
-              (<code>playlist?list=…</code>), también de <code>music.youtube.com</code>. Dejalo
+              (<code>playlist?list=…</code>), también de <code>music.youtube.com</code>. Déjalo
               vacío para quitar el video y dejar la agenda a todo el ancho.
             </p>
             @if (youtube(); as yt) {
@@ -248,8 +248,8 @@
             </span>
           </div>
           <p class="mt-1.5 text-[0.84rem] leading-relaxed text-oliva">
-            En la TV abrí <code>/tv</code>: va a mostrar un <strong class="font-bold text-tinta">código de 6 dígitos</strong>
-            y un QR. Escaneá el QR con el celular o escribí el código acá y confirmá. Al vincular,
+            En la TV abre <code>/tv</code>: va a mostrar un <strong class="font-bold text-tinta">código de 6 dígitos</strong>
+            y un QR. Escanea el QR con el celular o escribe el código acá y confirma. Al vincular,
             la TV guarda su acceso y el enlace activo anterior deja de funcionar.
           </p>
 
@@ -279,7 +279,7 @@
                 [disabled]="vinculando()"
               />
               <p id="pant-vincular-ayuda" class="ayuda">
-                También podés pegar el código con espacio (por ejemplo 123 456).
+                También puedes pegar el código con espacio (por ejemplo 123 456).
               </p>
             </div>
             <button
@@ -332,7 +332,7 @@
           @if (enlaceReciente(); as _) {
             <div class="mt-4 rounded-2xl border-2 border-tinta bg-lima p-3.5" aria-live="polite">
               <p class="font-mono text-[0.6rem] font-bold tracking-[0.1em] text-tinta uppercase">
-                Enlace recién generado · copialo ahora
+                Enlace recién generado · cópialo ahora
               </p>
               <p
                 class="mt-2 rounded-xl border-2 border-tinta bg-white px-3 py-2.5 font-mono text-[0.78rem] leading-snug font-semibold break-all text-tinta"
@@ -372,7 +372,7 @@
               <p class="mt-2.5 flex items-start gap-1.5 text-[0.78rem] leading-snug font-semibold text-tinta">
                 <app-icono nombre="info" [tamano]="14" class="mt-0.5 shrink-0" />
                 <span>
-                  Se muestra una sola vez por seguridad. Si cerrás esta página sin copiarlo, rotalo
+                  Se muestra una sola vez por seguridad. Si cierras esta página sin copiarlo, rótalo
                   para generar otro; el anterior quedará invalidado.
                 </span>
               </p>
@@ -390,11 +390,11 @@
               <span>
                 @if (tieneEnlace()) {
                   <strong class="font-bold text-tinta">Enlace activo</strong> (no se muestra por
-                  seguridad). Si perdiste el enlace, rotalo para generar uno nuevo; el anterior
+                  seguridad). Si perdiste el enlace, rótalo para generar uno nuevo; el anterior
                   dejará de funcionar.
                 } @else {
                   <strong class="font-bold text-tinta">Todavía no hay enlace generado.</strong>
-                  Generá uno para abrir la pantalla TV en el televisor del local.
+                  Genera uno para abrir la pantalla TV en el televisor del local.
                 }
               </span>
             </div>
@@ -487,8 +487,8 @@
               </span>
               <p class="mt-3 text-[0.95rem] font-bold text-tinta">Sin video configurado</p>
               <p class="mx-auto mt-1 max-w-sm text-[0.82rem] leading-relaxed text-oliva">
-                La TV muestra solo la agenda a todo el ancho. Pegá un link de video o playlist de
-                YouTube y guardá para verlo acá. Si ya escribiste uno, guardá los cambios para
+                La TV muestra solo la agenda a todo el ancho. Pega un link de video o playlist de
+                YouTube y guarda para verlo acá. Si ya escribiste uno, guarda los cambios para
                 actualizar la vista previa.
               </p>
             </div>
@@ -512,7 +512,7 @@
       </h2>
       <p class="mt-2.5 text-sm leading-relaxed text-oliva">
         El enlace actual dejará de funcionar de inmediato en la TV (va a mostrar “Pantalla no
-        vinculada”). El nuevo enlace se muestra una sola vez; copialo antes de cerrar el panel.
+        vinculada”). El nuevo enlace se muestra una sola vez; cópialo antes de cerrar el panel.
       </p>
       <div class="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
         <button type="button" class="btn btn-linea" (click)="cerrarDialogoRotar()">

@@ -183,7 +183,7 @@ export class AdminFidelidad {
     const valor = this.resenaTexto().trim();
     if (valor && !esUrlResenaValida(valor)) {
       this.errorResena.set(
-        'Ingresá un enlace http:// o https:// válido de hasta 500 caracteres (por ejemplo, tu ficha de Google Maps).',
+        'Ingresa un enlace http:// o https:// válido de hasta 500 caracteres (por ejemplo, tu ficha de Google Maps).',
       );
       return;
     }

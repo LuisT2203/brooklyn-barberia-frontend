@@ -221,11 +221,11 @@
             </span>
           </div>
           <p class="mt-1.5 text-[0.84rem] leading-relaxed text-oliva">
-            Pegá el link de reseña de tu negocio (Google Maps u otra URL http/https). Al
+            Pega el link de reseña de tu negocio (Google Maps u otra URL http/https). Al
             <strong class="font-semibold text-tinta">Finalizar</strong> una cita, el panel del dueño
             y la agenda del barbero muestran un QR y el link para pedírsela al cliente.
-            <strong class="font-semibold text-tinta">Es manual:</strong> el envío automático por
-            WhatsApp es fase 2 (no hay cooldown ni mensajes todavía).
+            <strong class="font-semibold text-tinta">Es manual:</strong> el link se configura aquí y
+            se muestra al finalizar la cita.
           </p>
 
           @if (cargandoResena() && resenaOriginal() === null && !resenaTexto()) {
@@ -268,7 +268,7 @@
                 />
                 <p id="fid-resena-ayuda" class="ayuda">
                   Cualquier enlace <code>http://</code> o <code>https://</code> (Google Maps, g.page,
-                  etc.). Dejalo vacío o tocá “Quitar” para eliminarlo.
+                  etc.). Déjalo vacío o toca “Quitar” para eliminarlo.
                 </p>
               </div>
 
@@ -294,7 +294,7 @@
                     </div>
                   } @else if (resenaTexto().trim().length > 0) {
                     <p class="text-[0.8rem] leading-snug text-oliva">
-                      Ingresá un enlace <code>http://</code> o <code>https://</code> válido para ver
+                      Ingresa un enlace <code>http://</code> o <code>https://</code> válido para ver
                       la vista previa del QR.
                     </p>
                   } @else {

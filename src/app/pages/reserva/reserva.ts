@@ -620,7 +620,7 @@ export class Reserva {
     if (resultado === 'copiado') {
       this.toast.mostrar('Link de gestión copiado. Es personal: permite reprogramar o cancelar la cita.', 'exito');
     } else if (resultado === 'error') {
-      this.toast.mostrar('No se pudo compartir ni copiar el enlace. Copialo desde la página de gestión.', 'alerta');
+      this.toast.mostrar('No se pudo compartir ni copiar el enlace. Cópialo desde la página de gestión.', 'alerta');
     }
   }
 
