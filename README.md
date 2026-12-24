@@ -353,6 +353,11 @@ Las credenciales demo **no se publican en este README**; las crea el seed local 
   - Backend: `.\mvnw.cmd clean package` → **205 pruebas, 0 fallas** (V9 aplicada en `barberia_test` y `barberia`).
   - E2E: modo ligero ON → TV vinculada por código muestra agenda full-width sin iframe, `backgroundImage: none`, `animationName: none` y botón **Cargar video**; modo OFF → aparece el iframe automático; modo ON de nuevo → desaparece el iframe y vuelve el botón; **Cargar video** → muestra el iframe; recargar `/tv` conserva token y no carga video; `/admin/pantallas` a 390 px sin scroll horizontal. Local quedó con modo ligero activo y video de prueba; producción se despliega con el valor por defecto `false` (Normal).
 
+### Actualización 24/12/2026 — QR del pie de TV más grande para escanear
+
+- El QR de “Escaneá para reservar” del pie de la TV pasa de `clamp(2.9rem, 8.2vh, 4.9rem)` (~78 px a 1080p) a **`clamp(6.5rem, 17vh, 11.5rem)`**: **~184 px** en 1920×1080 (imagen interna ~172 px), con marco blanco, borde de marca, título “Escaneá para reservar” más grande y `[resolucion]="420"` para mantener nitidez. En móvil (≤480 px) queda en `6rem`; el QR del estado vacío con video (`.tv-vacio-qr--riel`) también sube a `clamp(7rem, 20vh, 11rem)`.
+- Verificado en local (Playwright + Chrome 1920×1080): sin scroll horizontal ni vertical; QR de 183.6 px visible en modo normal y ligero; decodificado con OpenCV desde la captura → `http://localhost:4200/b/brooklyn/reservar`. `npm run build` OK (`main-E5TJYUN2.js`, `tv` 45.67 kB).
+
 ### Histórico — Actualización 21/12/2026 — Pantalla TV Opción A + controles propios de YouTube (IFrame Player API) — versión archivada
 
 > **Versión archivada (no activa).** Esta implementación fue reemplazada por la TV con iframe nativo descrita arriba; está preservada en `barberia/archivo/tv-controles-propios-2026-12-21/` (copia exacta + instrucciones de restauración en su `README.md`). Se conserva este registro como historial de verificación.
