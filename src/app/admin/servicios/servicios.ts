@@ -17,6 +17,7 @@ import {
   ServicioAdminPayload,
   mensajeErrorApi,
 } from '../../core/catalogo-admin.service';
+import { AccesosAdminService, AccesoReciente } from '../../core/accesos-admin.service';
 import { formatearSoles } from '../../core/formatos';
 import { NEGOCIO } from '../../core/mock-data';
 import { IconoServicio, TonoBarbero } from '../../core/modelos';
@@ -54,7 +55,12 @@ function correoValido(valor: string): boolean {
 })
 export class AdminServicios implements OnInit {
   private readonly catalogo = inject(CatalogoAdminService);
+  private readonly accesosSrv = inject(AccesosAdminService);
   private readonly toast = inject(ToastService);
+
+  readonly accesos = signal<AccesoReciente[]>([]);
+  readonly cargandoAccesos = signal(true);
+  readonly errorAccesos = signal<string | null>(null);
 
   readonly negocio = NEGOCIO;
   readonly formatearSoles = formatearSoles;
@@ -244,6 +250,7 @@ export class AdminServicios implements OnInit {
 
   ngOnInit(): void {
     void this.cargar();
+    void this.cargarAccesos();
   }
 
   async cargar(): Promise<void> {
@@ -252,6 +259,31 @@ export class AdminServicios implements OnInit {
     } catch {
       // El mensaje queda en errorCarga() y la pantalla muestra el aviso con "Reintentar".
     }
+  }
+
+  async cargarAccesos(): Promise<void> {
+    this.cargandoAccesos.set(true);
+    this.errorAccesos.set(null);
+    try {
+      this.accesos.set(await this.accesosSrv.recientes());
+    } catch (error) {
+      this.errorAccesos.set(
+        mensajeErrorApi(error, 'No se pudieron cargar los accesos recientes.'),
+      );
+    } finally {
+      this.cargandoAccesos.set(false);
+    }
+  }
+
+  formatearAcceso(fecha: string): string {
+    if (!fecha || fecha.length < 16) return fecha;
+    return `${fecha.slice(8, 10)}/${fecha.slice(5, 7)} · ${fecha.slice(11, 16)}`;
+  }
+
+  rolAcceso(rol: string | null): string {
+    if (rol === 'DUENO') return 'Dueño';
+    if (rol === 'BARBERO') return 'Barbero';
+    return rol ?? 'Usuario';
   }
 
   /* -------------------------------- Tabs --------------------------------- */

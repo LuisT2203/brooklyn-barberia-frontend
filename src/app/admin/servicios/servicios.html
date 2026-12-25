@@ -480,6 +480,78 @@
             </a>
           </div>
         </section>
+
+        <!-- Accesos recientes: últimos inicios de sesión exitosos (dueño y barberos) -->
+        <section
+          class="mt-6 rounded-[24px] border-2 border-tinta bg-hueso p-5 sm:p-6"
+          aria-labelledby="titulo-accesos-recientes"
+        >
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div class="min-w-0">
+              <p class="etiqueta text-oliva">Seguridad y actividad</p>
+              <h2
+                id="titulo-accesos-recientes"
+                class="mt-1 font-display text-[2rem] leading-none uppercase"
+              >
+                Accesos recientes
+              </h2>
+              <p class="mt-2 max-w-2xl text-sm text-oliva">
+                Últimos inicios de sesión exitosos del dueño y del equipo, con hora de Lima e IP.
+                Se actualiza al tocar “Actualizar”.
+              </p>
+            </div>
+            <button
+              type="button"
+              class="btn btn-linea btn-sm min-h-11 shrink-0 self-start sm:self-auto"
+              (click)="cargarAccesos()"
+              [disabled]="cargandoAccesos()"
+            >
+              <app-icono nombre="reiniciar" [tamano]="15" />
+              {{ cargandoAccesos() ? 'Actualizando…' : 'Actualizar' }}
+            </button>
+          </div>
+
+          @if (errorAccesos()) {
+            <div class="alerta-form mt-4" role="alert">
+              <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
+              <span>{{ errorAccesos() }}</span>
+            </div>
+          }
+
+          @if (cargandoAccesos() && accesos().length === 0) {
+            <div
+              class="mt-4 flex items-center gap-2.5 rounded-2xl border-2 border-dashed border-tinta/25 bg-white/70 px-4 py-3 text-sm text-oliva"
+              role="status"
+              aria-live="polite"
+            >
+              <span class="cargando-spinner" aria-hidden="true"></span>
+              Cargando accesos recientes.
+            </div>
+          } @else if (accesos().length === 0) {
+            <p class="mt-4 rounded-2xl border-2 border-dashed border-tinta/25 bg-white/70 px-4 py-3 text-sm text-oliva">
+              Todavía no hay inicios de sesión registrados.
+            </p>
+          } @else {
+            <ul class="mt-4 divide-y-2 divide-tinta/10 border-y-2 border-tinta">
+              @for (a of accesos(); track a.id) {
+                <li class="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                  <div class="min-w-0">
+                    <p class="font-semibold break-all text-tinta">{{ a.correo || 'Usuario' }}</p>
+                    <p class="mt-0.5 font-mono text-[0.6rem] font-bold uppercase tracking-[0.1em] text-oliva">
+                      {{ rolAcceso(a.rol) }}
+                      @if (a.ip) {
+                        · IP {{ a.ip }}
+                      }
+                    </p>
+                  </div>
+                  <p class="shrink-0 font-mono text-[0.7rem] font-bold text-tinta">
+                    {{ formatearAcceso(a.fecha) }}
+                  </p>
+                </li>
+              }
+            </ul>
+          }
+        </section>
       }
     </section>
   }

@@ -72,6 +72,7 @@ export class Reserva {
   private solicitudCatalogo = 0;
   private solicitudHoras = 0;
   private servicioParamAplicado = false;
+  private barberoParamPendiente: number | null = null;
 
   readonly slug = signal('brooklyn');
   readonly catalogo = signal<CatalogoPublico | null>(null);
@@ -248,6 +249,7 @@ export class Reserva {
       if (cambioSlug) {
         this.reiniciarEstadoWizard();
         this.servicioParamAplicado = false;
+        this.barberoParamPendiente = null;
       }
       void this.cargarCatalogo(slug);
     });
@@ -271,6 +273,16 @@ export class Reserva {
           const servicio = catalogo.servicios.find((s) => s.id === servicioParam);
           if (servicio) {
             this.servicioId.set(servicio.id);
+          }
+        }
+        const barberoParam = Number(this.route.snapshot.queryParamMap.get('barbero'));
+        if (Number.isInteger(barberoParam)) {
+          const barbero = catalogo.barberos.find((b) => b.id === barberoParam);
+          if (barbero) {
+            this.barberoParamPendiente = barbero.id;
+            if (this.servicioSeleccionado()?.barberosIds.includes(barbero.id)) {
+              this.barberoId.set(barbero.id);
+            }
           }
         }
       }
@@ -314,6 +326,13 @@ export class Reserva {
     const barberoActual = this.barberoId();
     if (barberoActual !== null && !this.barberosDisponibles().some((b) => b.id === barberoActual)) {
       this.barberoId.set(null);
+    }
+    const barberoPreferido = this.barberoParamPendiente;
+    if (barberoPreferido !== null) {
+      this.barberoParamPendiente = null;
+      if (this.servicioSeleccionado()?.barberosIds.includes(barberoPreferido)) {
+        this.barberoId.set(barberoPreferido);
+      }
     }
     this.limpiarHoras();
     this.limpiarErrorReserva();

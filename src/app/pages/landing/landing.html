@@ -279,6 +279,175 @@
         </div>
       </div>
 
+      <!-- ===================== AGENDA EN VIVO ===================== -->
+      <section
+        id="agenda-en-vivo"
+        class="zona-oscura relative scroll-mt-20 overflow-hidden border-b-2 border-tinta bg-tinta text-papel"
+      >
+        <div class="patron-puntos-claro pointer-events-none absolute inset-0 opacity-25" aria-hidden="true"></div>
+        <div class="contenedor relative py-14 sm:py-16 lg:py-20">
+          <header class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <p class="etiqueta inline-flex items-center gap-2 text-lima">
+                <span class="relative flex h-2.5 w-2.5" aria-hidden="true">
+                  <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-lima opacity-60"></span>
+                  <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-lima"></span>
+                </span>
+                Agenda en vivo
+              </p>
+              <h2 class="texto-display mt-2 text-[clamp(2.3rem,5.8vw,4.4rem)]">
+                ¿Cómo va el día?
+              </h2>
+              <p class="mt-3 max-w-2xl text-[0.95rem] leading-relaxed text-salvia">
+                Mira si tu barbero está libre u ocupado antes de salir de casa. El estado se
+                actualiza automáticamente con la agenda real de hoy.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <p class="font-mono text-[0.64rem] font-bold uppercase tracking-[0.12em] text-salvia">
+                @if (agendaEnVivo(); as agenda) {
+                  Actualizado {{ horaCorta(agenda.horaActual) }}
+                } @else {
+                  Actualizando...
+                }
+              </p>
+              <button
+                type="button"
+                class="btn btn-linea btn-sobre-oscuro btn-sm min-h-11"
+                (click)="actualizarAgendaEnVivo()"
+                [disabled]="cargandoAgendaEnVivo()"
+                aria-label="Actualizar agenda en vivo"
+              >
+                <app-icono nombre="reiniciar" [tamano]="15" />
+                {{ cargandoAgendaEnVivo() ? 'Actualizando' : 'Actualizar' }}
+              </button>
+            </div>
+          </header>
+
+          @if (errorAgendaEnVivo() && !agendaEnVivo()) {
+            <div
+              class="mt-6 flex items-start gap-2.5 rounded-2xl border-2 border-ladrillo/70 bg-ladrillo/10 px-4 py-3 text-sm text-papel"
+              role="alert"
+            >
+              <app-icono nombre="alerta" [tamano]="18" class="mt-0.5 shrink-0 text-ambar" />
+              <span>{{ errorAgendaEnVivo() }}</span>
+            </div>
+          }
+
+          @if (agendaEnVivo(); as agenda) {
+            @if (!agenda.abierto) {
+              <p
+                class="mt-5 inline-flex items-center gap-2 rounded-full border-2 border-white/20 px-3 py-1 font-mono text-[0.65rem] font-bold uppercase tracking-[0.12em] text-salvia"
+              >
+                <app-icono nombre="reloj" [tamano]="14" />
+                La barbería está cerrada en este momento
+              </p>
+            }
+
+            <ul class="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              @for (b of agenda.barberos; track b.id) {
+                <li
+                  class="flex flex-col rounded-[24px] border-2 border-tinta bg-hueso p-5 text-tinta shadow-[5px_5px_0_0_#c8ff3d]"
+                >
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="flex min-w-0 items-center gap-3">
+                      <span
+                        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-tinta bg-lima font-display text-[1.8rem] leading-none text-tinta"
+                        aria-hidden="true"
+                      >
+                        {{ inicial(b.nombre) }}
+                      </span>
+                      <div class="min-w-0">
+                        <h3 class="font-display text-[1.9rem] uppercase leading-none break-words">
+                          {{ b.nombre }}
+                        </h3>
+                        <p class="mt-1 font-mono text-[0.58rem] font-bold uppercase tracking-[0.12em] text-oliva">
+                          Estado de hoy
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      class="inline-flex shrink-0 items-center gap-1.5 rounded-full border-2 border-tinta px-2.5 py-1 font-mono text-[0.58rem] font-bold uppercase tracking-[0.08em]"
+                      [class.bg-lima]="b.estado === 'LIBRE'"
+                      [class.bg-ambar]="b.estado === 'EN_ATENCION'"
+                      [class.bg-naranja]="b.estado === 'OCUPADO'"
+                      [class.bg-papel]="
+                        b.estado !== 'LIBRE' && b.estado !== 'EN_ATENCION' && b.estado !== 'OCUPADO'
+                      "
+                    >
+                      <span class="h-2 w-2 rounded-full bg-tinta" aria-hidden="true"></span>
+                      {{ estadoBarbero(b.estado) }}
+                    </span>
+                  </div>
+
+                  <div class="mt-4 flex-1">
+                    <p class="font-display text-[1.5rem] uppercase leading-tight">
+                      {{ tituloEstadoBarbero(b) }}
+                    </p>
+                    <p class="mt-1 text-sm leading-relaxed text-oliva">
+                      {{ detalleEstadoBarbero(b) }}
+                    </p>
+
+                    @if (b.progreso !== null) {
+                      <div class="mt-3">
+                        <div
+                          class="h-2 overflow-hidden rounded-full border-[1.5px] border-tinta bg-papel"
+                          role="progressbar"
+                          aria-label="Avance de la atención de {{ b.nombre }}"
+                          aria-valuemin="0"
+                          aria-valuemax="100"
+                          [attr.aria-valuenow]="b.progreso"
+                        >
+                          <div
+                            class="h-full rounded-full bg-lima transition-[width] duration-500"
+                            [style.width.%]="b.progreso ?? 0"
+                          ></div>
+                        </div>
+                      </div>
+                    }
+                  </div>
+
+                  <div class="mt-4 border-t-2 border-dashed border-tinta/20 pt-3">
+                    @if (!pausada()) {
+                      <a
+                        [routerLink]="['/b', slug(), 'reservar']"
+                        [queryParams]="{ barbero: b.id }"
+                        class="btn btn-tinta btn-sm min-h-11 w-full justify-center"
+                      >
+                        Reservar con {{ b.nombre }}
+                        <app-icono nombre="flecha-derecha" [tamano]="15" />
+                      </a>
+                    } @else {
+                      <p
+                        class="text-center font-mono text-[0.6rem] font-bold uppercase tracking-[0.1em] text-oliva"
+                      >
+                        Reservas en línea pausadas
+                      </p>
+                    }
+                  </div>
+                </li>
+              } @empty {
+                <li
+                  class="rounded-[24px] border-2 border-dashed border-white/25 p-6 text-sm text-salvia md:col-span-2 lg:col-span-3"
+                >
+                  No hay barberos disponibles para mostrar en este momento.
+                </li>
+              }
+            </ul>
+
+            @if (errorAgendaEnVivo()) {
+              <p class="mt-4 text-xs text-ambar" role="status">{{ errorAgendaEnVivo() }}</p>
+            }
+          } @else if (cargandoAgendaEnVivo()) {
+            <ul class="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+              @for (i of [1, 2, 3]; track i) {
+                <li class="h-[236px] animate-pulse rounded-[24px] border-2 border-white/15 bg-white/5"></li>
+              }
+            </ul>
+          }
+        </div>
+      </section>
+
       <!-- ===================== SERVICIOS ===================== -->
       <section id="servicios" class="relative scroll-mt-20 bg-papel text-tinta">
         <div class="contenedor py-16 sm:py-20 lg:py-24">
@@ -803,6 +972,9 @@
               </li>
               <li>
                 <a [routerLink]="['/b', slug()]" fragment="equipo" class="footer-link">Nuestro equipo</a>
+              </li>
+              <li>
+                <a [routerLink]="['/b', slug()]" fragment="agenda-en-vivo" class="footer-link">Agenda en vivo</a>
               </li>
               <li>
                 <a [routerLink]="['/b', slug()]" fragment="preguntas" class="footer-link">Preguntas frecuentes</a>

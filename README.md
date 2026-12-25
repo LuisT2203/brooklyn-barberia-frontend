@@ -59,6 +59,13 @@ PORT=4000 API_INTERNAL_URL=http://127.0.0.1:8080 npm run serve:ssr:frontend
 - **Docker:** `Dockerfile` multi-etapa `node:22-alpine` (build `npm ci && npm run build`) → `node:22-alpine` runtime (`npm ci --omit=dev`, `node dist/frontend/server/server.mjs`, `EXPOSE 80`). `src/server.ts` sirve `dist/frontend/browser` y la API se proxya desde el mismo `bk-web`.
 - **Verificación local (25/12/2026):** `npm run build` OK; `curl -A Googlebot /b/brooklyn` devuelve HTML con H1, servicios/precios, horarios, FAQ, canonical, OG y JSON-LD `HairSalon`; `/` → `301 /b/brooklyn`; `robots.txt`/`sitemap.xml` 200; cabeceras `noindex` en rutas privadas/token; login dueño por proxy con cookie+CSRF OK; hidratación sin errores de consola ni segunda petición del catálogo; Lighthouse móvil local: Performance 79, Accessibility 100, Best Practices 100, SEO 100 (LCP 1.1 s, CLS 0).
 
+## Agenda en vivo y accesos recientes (25/12/2026)
+
+- **Agenda en vivo en la landing (`#agenda-en-vivo`):** sección debajo del hero, antes de Servicios, con una tarjeta por barbero: estado (Libre, Atendiendo, Ocupado, En pausa o Fuera de horario), hora estimada de liberación, próxima cita de hoy, barra de avance y CTA “Reservar con {nombre}”. Consume `GET /api/publico/b/{slug}/agenda-en-vivo` (misma fuente que la TV: citas de hoy `CONFIRMADA`/`EN_ATENCION` y horarios reales), sin exponer datos de clientes. Polling cada 30 s (se pausa con la pestaña oculta) más botón Actualizar; en SSR se muestra el skeleton y se hidrata en cliente.
+- **Preselección de barbero:** el wizard de reserva acepta `?barbero={id}` además de `?servicio={id}`; si el barbero realiza el servicio elegido, queda preseleccionado.
+- **Accesos recientes:** en `/admin/servicios` (pestaña Equipo) hay una tarjeta con los últimos 50 inicios de sesión exitosos (correo, rol, IP y hora de Lima) desde `GET /api/admin/auth/accesos` (solo dueño). Cada login queda auditado en `auditoria` (`auth.login`) sin contraseñas ni hashes; los intentos fallidos siguen solo en los logs del backend.
+- **Verificación local (25/12/2026):** backend con **211 pruebas verdes** (208 previas + 3 nuevas de agenda en vivo/accesos); `npm run build` OK; la landing SSR incluye la sección y en el navegador se hidrata con los estados reales; el endpoint público de agenda no devuelve nombres, teléfonos ni servicios; el login de dueño/barbero registra auditoría y el dueño ve la lista (un barbero recibe 403).
+
 ## Credenciales demo (perfil `dev` del backend)
 
 Las credenciales demo **no se publican en este README**; las crea el seed local del backend y se comparten por el canal interno del equipo.

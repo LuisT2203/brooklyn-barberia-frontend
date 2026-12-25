@@ -67,6 +67,35 @@ export interface CatalogoPublico {
   fidelidad?: FidelidadCatalogo;
 }
 
+export type EstadoBarberoEnVivo =
+  | 'LIBRE'
+  | 'EN_ATENCION'
+  | 'OCUPADO'
+  | 'BLOQUEADO'
+  | 'FUERA_DE_HORARIO'
+  | string;
+
+export interface BarberoEnVivoPublico {
+  id: number;
+  nombre: string;
+  estado: EstadoBarberoEnVivo;
+  disponibleAhora: boolean;
+  /** Fecha-hora local del negocio sin offset si está ocupado o en pausa. */
+  ocupadoHasta: string | null;
+  /** Próxima cita confirmada de hoy, si existe. */
+  proximaCita: string | null;
+  /** Avance 0–100 de la cita actual, o null si no aplica. */
+  progreso: number | null;
+}
+
+export interface AgendaEnVivoPublica {
+  fecha: string;
+  horaActual: string;
+  abierto: boolean;
+  agendaPublicaActiva: boolean;
+  barberos: BarberoEnVivoPublico[];
+}
+
 export interface NegocioResumenPublico {
   slug: string;
   nombre: string;
@@ -282,6 +311,15 @@ export class PublicoApiService {
   async catalogo(slug: string): Promise<CatalogoPublico> {
     return firstValueFrom(
       this.http.get<CatalogoPublico>(`/api/publico/b/${encodeURIComponent(slug)}/catalogo`),
+    );
+  }
+
+  /** Estado público en vivo de los barberos (sin datos de clientes; se actualiza con polling). */
+  async agendaEnVivo(slug: string): Promise<AgendaEnVivoPublica> {
+    return firstValueFrom(
+      this.http.get<AgendaEnVivoPublica>(
+        `/api/publico/b/${encodeURIComponent(slug)}/agenda-en-vivo`,
+      ),
     );
   }
 

@@ -16,6 +16,8 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { formatearSoles } from '../../core/formatos';
 import {
+  AgendaEnVivoPublica,
+  BarberoEnVivoPublico,
   CatalogoPublico,
   FidelidadCatalogo,
   NegocioPublico,
@@ -75,11 +77,16 @@ export class Landing {
   private readonly destroyRef = inject(DestroyRef);
 
   private solicitud = 0;
+  private solicitudAgenda = 0;
+  private intervaloAgenda: ReturnType<typeof setInterval> | null = null;
 
   readonly slug = signal('brooklyn');
   readonly catalogo = signal<CatalogoPublico | null>(null);
   readonly cargando = signal(true);
   readonly error = signal<string | null>(null);
+  readonly agendaEnVivo = signal<AgendaEnVivoPublica | null>(null);
+  readonly cargandoAgendaEnVivo = signal(true);
+  readonly errorAgendaEnVivo = signal<string | null>(null);
 
   readonly negocio = computed<NegocioPublico | null>(() => this.catalogo()?.negocio ?? null);
   readonly servicios = computed<ServicioPublico[]>(() => this.catalogo()?.servicios ?? []);
@@ -244,6 +251,7 @@ export class Landing {
   readonly inicial = inicialDeNombre;
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.detenerAgendaEnVivo());
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const slug = params.get('slug')?.trim() || 'brooklyn';
       this.slug.set(slug);
@@ -263,6 +271,7 @@ export class Landing {
         this.error.set(null);
         this.cargando.set(false);
         this.seo.aplicarLanding(catalogoTransferido, slug);
+        this.iniciarAgendaEnVivo(slug);
         return;
       }
     }
@@ -280,6 +289,7 @@ export class Landing {
         this.transferState.set(claveCatalogo, catalogo);
       }
       this.seo.aplicarLanding(catalogo, slug);
+      this.iniciarAgendaEnVivo(slug);
     } catch (error) {
       if (solicitud !== this.solicitud) return;
       this.catalogo.set(null);
@@ -298,6 +308,128 @@ export class Landing {
 
   reintentar(): void {
     void this.cargar(this.slug());
+  }
+
+  /* ---------------------------- Agenda en vivo ---------------------------- */
+
+  /** En el navegador, consulta la agenda en vivo y la refresca cada 30 s. */
+  private iniciarAgendaEnVivo(slug: string): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    this.detenerAgendaEnVivo();
+    this.agendaEnVivo.set(null);
+    this.errorAgendaEnVivo.set(null);
+    this.cargandoAgendaEnVivo.set(true);
+    void this.cargarAgendaEnVivo(slug);
+    this.intervaloAgenda = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      void this.cargarAgendaEnVivo(slug);
+    }, 30000);
+  }
+
+  private detenerAgendaEnVivo(): void {
+    if (this.intervaloAgenda !== null) {
+      clearInterval(this.intervaloAgenda);
+      this.intervaloAgenda = null;
+    }
+  }
+
+  private async cargarAgendaEnVivo(slug: string): Promise<void> {
+    const solicitud = ++this.solicitudAgenda;
+    if (!this.agendaEnVivo()) {
+      this.cargandoAgendaEnVivo.set(true);
+    }
+    try {
+      const agenda = await this.api.agendaEnVivo(slug);
+      if (solicitud !== this.solicitudAgenda) return;
+      this.agendaEnVivo.set(agenda);
+      this.errorAgendaEnVivo.set(null);
+    } catch (error) {
+      if (solicitud !== this.solicitudAgenda) return;
+      this.errorAgendaEnVivo.set(
+        mensajeErrorPublico(error, 'No pudimos actualizar la agenda en vivo. Inténtalo de nuevo.'),
+      );
+    } finally {
+      if (solicitud === this.solicitudAgenda) {
+        this.cargandoAgendaEnVivo.set(false);
+      }
+    }
+  }
+
+  actualizarAgendaEnVivo(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    void this.cargarAgendaEnVivo(this.slug());
+  }
+
+  horaCorta(valor: string | null | undefined): string {
+    return valor && valor.length >= 16 ? valor.slice(11, 16) : '';
+  }
+
+  estadoBarbero(estado: string): string {
+    switch (estado) {
+      case 'LIBRE':
+        return 'Libre';
+      case 'EN_ATENCION':
+        return 'Atendiendo';
+      case 'OCUPADO':
+        return 'Ocupado';
+      case 'BLOQUEADO':
+        return 'En pausa';
+      case 'FUERA_DE_HORARIO':
+        return 'Fuera de horario';
+      default:
+        return 'Sin estado';
+    }
+  }
+
+  tituloEstadoBarbero(barbero: BarberoEnVivoPublico): string {
+    switch (barbero.estado) {
+      case 'EN_ATENCION':
+        return this.estaTerminando(barbero) ? 'Terminando la atención' : 'Atendiendo ahora';
+      case 'OCUPADO':
+        return this.estaTerminando(barbero) ? 'Terminando la cita' : 'Ocupado ahora';
+      case 'BLOQUEADO':
+        return 'En pausa';
+      case 'FUERA_DE_HORARIO':
+        return 'Fuera de horario';
+      case 'LIBRE':
+        return 'Libre ahora';
+      default:
+        return 'Estado no disponible';
+    }
+  }
+
+  detalleEstadoBarbero(barbero: BarberoEnVivoPublico): string {
+    const hora = this.horaCorta(barbero.ocupadoHasta);
+    const proxima = this.horaCorta(barbero.proximaCita);
+    switch (barbero.estado) {
+      case 'EN_ATENCION':
+        return this.estaTerminando(barbero)
+          ? 'Está cerrando la atención actual.'
+          : hora
+            ? `Libre aprox. ${hora}.`
+            : 'Atendiendo en este momento.';
+      case 'OCUPADO':
+        return this.estaTerminando(barbero)
+          ? 'Está terminando la cita en curso.'
+          : hora
+            ? `Cita en curso · libre aprox. ${hora}.`
+            : 'Cita en curso.';
+      case 'BLOQUEADO':
+        return hora ? `En pausa hasta ${hora}.` : 'En pausa por un momento.';
+      case 'FUERA_DE_HORARIO':
+        return proxima ? `Próxima cita hoy ${proxima}.` : 'No está en su horario de atención ahora.';
+      case 'LIBRE':
+        return proxima
+          ? `Puede atenderte ahora · próxima cita ${proxima}.`
+          : 'Puede atenderte ahora mismo.';
+      default:
+        return '';
+    }
+  }
+
+  private estaTerminando(barbero: BarberoEnVivoPublico): boolean {
+    const agenda = this.agendaEnVivo();
+    return !!agenda && !!barbero.ocupadoHasta && barbero.ocupadoHasta <= agenda.horaActual;
   }
 
   serviciosDe(barberoId: number): ServicioPublico[] {
