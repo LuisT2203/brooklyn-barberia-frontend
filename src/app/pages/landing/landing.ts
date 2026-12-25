@@ -417,6 +417,9 @@ export class Landing {
       case 'BLOQUEADO':
         return hora ? `En pausa hasta ${hora}.` : 'En pausa por un momento.';
       case 'FUERA_DE_HORARIO':
+        if (!this.agendaEnVivo()?.abierto) {
+          return 'La barbería está cerrada en este momento.';
+        }
         return proxima ? `Próxima cita hoy ${proxima}.` : 'No está en su horario de atención ahora.';
       case 'LIBRE':
         return proxima
