@@ -93,6 +93,12 @@ export function partirDireccion(direccion: string): { corta: string; resto: stri
   };
 }
 
+/** "Jr. Castilla 893, Magdalena del Mar, Lima" → "Magdalena del Mar". */
+export function localidadDeDireccion(direccion: string): string {
+  const { resto } = partirDireccion(direccion);
+  return resto.split(',')[0]?.trim() ?? '';
+}
+
 /** "Brooklyn Barbería 2.0" → principal "BROOKLYN", secundaria "BARBERÍA 2.0". */
 export function partirNombreMarca(nombre: string): { principal: string; secundaria: string } {
   const palabras = (nombre ?? '').trim().split(/\s+/).filter(Boolean);

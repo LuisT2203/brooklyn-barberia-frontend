@@ -27,7 +27,7 @@ export const routes: Routes = [
   },
   {
     path: 'b/:slug',
-    title: 'Reserva tu cita · Barbería',
+    // El título lo setea SeoService con el nombre real del negocio al cargar el catálogo.
     loadComponent: () => import('./pages/landing/landing').then((m) => m.Landing),
   },
   {

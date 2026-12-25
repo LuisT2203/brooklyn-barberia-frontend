@@ -2,11 +2,10 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 
 type Techo = 'plano' | 'agua' | 'antena' | 'escalon';
 
-interface Ventana {
-  clave: string;
-  x: number;
-  y: number;
+interface GrupoVentanas {
   fill: string;
+  /** Todas las ventanas del mismo color en un solo `path` para reducir el DOM del SVG. */
+  d: string;
 }
 
 interface EdificioRender {
@@ -21,7 +20,7 @@ interface EdificioRender {
   color: string;
   borde: string;
   colorAntena: string;
-  ventanas: Ventana[];
+  ventanas: GrupoVentanas[];
 }
 
 interface SpecEdificio {
@@ -90,7 +89,7 @@ function construirEdificios(): EdificioRender[] {
       const filas = Math.max(1, Math.floor((spec.alto - margenTop - 8) / pasoY));
       const anchoUtil = cols * pasoX - 5;
       const offsetX = (spec.ancho - anchoUtil) / 2;
-      const ventanas: Ventana[] = [];
+      const ventanasPorColor = new Map<string, string[]>();
 
       for (let f = 0; f < filas; f++) {
         for (let c = 0; c < cols; c++) {
@@ -107,12 +106,11 @@ function construirEdificios(): EdificioRender[] {
             else if (r === 7) fill = '#F3EFE3';
             else fill = '#1A1E14';
           }
-          ventanas.push({
-            clave: `${capa}-${indice}-${f}-${c}`,
-            x: spec.x + offsetX + c * pasoX,
-            y: top + margenTop + f * pasoY,
-            fill,
-          });
+          const x = spec.x + offsetX + c * pasoX;
+          const y = top + margenTop + f * pasoY;
+          const puntos = ventanasPorColor.get(fill) ?? [];
+          puntos.push(`M${x} ${y}h8v9.5h-8z`);
+          ventanasPorColor.set(fill, puntos);
         }
       }
 
@@ -125,7 +123,10 @@ function construirEdificios(): EdificioRender[] {
         color,
         borde,
         colorAntena,
-        ventanas,
+        ventanas: [...ventanasPorColor.entries()].map(([fill, puntos]) => ({
+          fill,
+          d: puntos.join(''),
+        })),
       });
     });
   }
@@ -230,8 +231,8 @@ const HORIZONTE = `M 0,${BASE} H ${ANCHO}`;
             stroke-width="1.3"
           />
 
-          @for (v of e.ventanas; track v.clave) {
-            <rect [attr.x]="v.x" [attr.y]="v.y" width="8" height="9.5" rx="1" [attr.fill]="v.fill" />
+          @for (v of e.ventanas; track v.fill) {
+            <path [attr.d]="v.d" [attr.fill]="v.fill" />
           }
         </g>
       }

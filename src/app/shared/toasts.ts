@@ -7,7 +7,7 @@ import { Icono, IconoNombre } from './icono';
   imports: [Icono],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="toasts zona-oscura" aria-live="polite" aria-atomic="false" aria-label="Avisos">
+    <div class="toasts zona-oscura" aria-live="polite" aria-atomic="false">
       @for (toast of servicio.toasts(); track toast.id) {
         <div class="toast" role="status">
           <span class="toast-icono" [attr.data-tipo]="toast.tipo">

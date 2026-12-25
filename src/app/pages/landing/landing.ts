@@ -1,13 +1,18 @@
+import { isPlatformBrowser, isPlatformServer } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  PendingTasks,
+  PLATFORM_ID,
+  TransferState,
   computed,
   inject,
+  makeStateKey,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Title } from '@angular/platform-browser';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { formatearSoles } from '../../core/formatos';
 import {
@@ -25,6 +30,7 @@ import {
   horarioSemanalPublico,
   iconoServicioPublico,
   inicialDeNombre,
+  localidadDeDireccion,
   partirDireccion,
   partirNombreMarca,
   precioMinimoPublico,
@@ -35,9 +41,15 @@ import {
   urlWhatsAppNegocio,
   usuarioInstagram,
 } from '../../core/publico-util';
+import { SeoService } from '../../core/seo.service';
 import { fechaEnLima } from '../../core/tiempo-lima';
 import { Icono } from '../../shared/icono';
 import { Skyline } from '../../shared/skyline';
+
+interface FaqLanding {
+  pregunta: string;
+  respuesta: string;
+}
 
 /**
  * Landing pública del negocio (/b/:slug) conectada al catálogo real
@@ -55,7 +67,11 @@ import { Skyline } from '../../shared/skyline';
 export class Landing {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(PublicoApiService);
-  private readonly title = inject(Title);
+  private readonly seo = inject(SeoService);
+  private readonly pendingTasks = inject(PendingTasks);
+  private readonly sanitizer = inject(DomSanitizer);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly transferState = inject(TransferState);
   private readonly destroyRef = inject(DestroyRef);
 
   private solicitud = 0;
@@ -134,7 +150,92 @@ export class Landing {
     const llenos = Math.min(requeridos, Math.max(1, Math.round(requeridos * 0.7)));
     return Array.from({ length: requeridos }, (_, i) => i < llenos);
   });
-  readonly anioActual = new Date().getFullYear();
+  readonly anioActual = Number(fechaEnLima().slice(0, 4)) || new Date().getFullYear();
+  readonly localidad = computed(() => localidadDeDireccion(this.negocio()?.direccion ?? ''));
+
+  /** Mapa de Google embebido con carga diferida, usando la dirección real del negocio. */
+  readonly mapaEmbedUrl = computed<SafeResourceUrl | null>(() => {
+    const direccion = this.negocio()?.direccion?.trim();
+    if (!direccion) return null;
+    const url = `https://maps.google.com/maps?q=${encodeURIComponent(direccion)}&z=16&hl=es&output=embed`;
+    return this.sanitizer.bypassSecurityTrustResourceUrl(url);
+  });
+
+  /** Preguntas frecuentes construidas solo con datos reales del catálogo. */
+  readonly preguntasFrecuentes = computed<FaqLanding[]>(() => {
+    const negocio = this.negocio();
+    if (!negocio) return [];
+
+    const faqs: FaqLanding[] = [
+      {
+        pregunta: '¿Cómo reservo mi cita?',
+        respuesta:
+          'Reserva en línea desde esta página: elige tu servicio, tu barbero, el día y la hora disponibles, y completa tus datos. Si prefieres, escríbenos por WhatsApp y te ayudamos a agendar.',
+      },
+      {
+        pregunta: '¿Necesito crear una cuenta para reservar?',
+        respuesta:
+          'No. Para reservar solo necesitas tu nombre y tu teléfono. Al terminar te mostramos tu cita y el enlace para gestionarla.',
+      },
+    ];
+
+    if (negocio.direccion?.trim()) {
+      faqs.push({
+        pregunta: '¿Dónde están ubicados?',
+        respuesta: `Estamos en ${negocio.direccion.trim()}. Toca “Cómo llegar” para abrir la ubicación en Google Maps.`,
+      });
+    }
+
+    const horario = this.horarioResumen();
+    faqs.push({
+      pregunta: '¿Cuál es el horario de atención?',
+      respuesta:
+        horario === 'Horario no publicado'
+          ? 'Por ahora no tenemos horario publicado. Escríbenos por WhatsApp para coordinar tu visita.'
+          : `Atendemos así: ${horario}.`,
+    });
+
+    const servicios = this.servicios();
+    if (servicios.length > 0) {
+      const duraciones = servicios
+        .map((servicio) => servicio.duracionMin)
+        .filter((duracion) => Number.isFinite(duracion) && duracion > 0);
+      if (duraciones.length > 0) {
+        const minima = Math.min(...duraciones);
+        const maxima = Math.max(...duraciones);
+        faqs.push({
+          pregunta: '¿Cuánto dura cada servicio?',
+          respuesta:
+            minima === maxima
+              ? `Cada servicio dura ${minima} minutos.`
+              : `Depende del servicio: entre ${minima} y ${maxima} minutos. En la lista de servicios ves la duración de cada uno.`,
+        });
+      }
+      const nombres = servicios.map((servicio) => servicio.nombre).join(', ');
+      faqs.push({
+        pregunta: '¿Qué servicios ofrecen?',
+        respuesta: `${
+          servicios.length === 1 ? 'Nuestro servicio es' : 'Estos son nuestros servicios:'
+        } ${nombres}. En la sección de servicios ves el detalle, la duración y el precio de cada uno.`,
+      });
+    }
+
+    const fidelidad = this.fidelidad();
+    if (fidelidad.activa) {
+      faqs.push({
+        pregunta: '¿Cómo funciona la tarjeta de fidelidad?',
+        respuesta: `Suma un sello por cada visita completada. Al completar ${fidelidad.sellosRequeridos} sellos, tu premio es ${fidelidad.premio}. Puedes revisar tu tarjeta desde tu celular.`,
+      });
+    }
+
+    faqs.push({
+      pregunta: '¿Puedo reprogramar o cancelar mi cita?',
+      respuesta:
+        'Sí. Desde el enlace de gestión de tu cita puedes reprogramarla o cancelarla mientras la cita esté dentro de la ventana permitida. Si ya no aparece la opción, escríbenos por WhatsApp y lo vemos contigo.',
+    });
+
+    return faqs;
+  });
 
   readonly formatearSoles = formatearSoles;
   readonly dosDigitos = dosDigitos;
@@ -151,6 +252,23 @@ export class Landing {
   }
 
   async cargar(slug: string): Promise<void> {
+    const claveCatalogo = makeStateKey<CatalogoPublico>(`bk-catalogo-${slug}`);
+
+    // En el navegador reutilizamos el catálogo que vino en el HTML SSR para no pedirlo dos veces.
+    if (isPlatformBrowser(this.platformId)) {
+      const catalogoTransferido = this.transferState.get(claveCatalogo, null);
+      if (catalogoTransferido) {
+        this.transferState.remove(claveCatalogo);
+        this.catalogo.set(catalogoTransferido);
+        this.error.set(null);
+        this.cargando.set(false);
+        this.seo.aplicarLanding(catalogoTransferido, slug);
+        return;
+      }
+    }
+
+    // En SSR, PendingTasks mantiene la respuesta abierta hasta tener el catálogo real.
+    const finalizarTarea = this.pendingTasks.add();
     const solicitud = ++this.solicitud;
     this.cargando.set(true);
     this.error.set(null);
@@ -158,7 +276,10 @@ export class Landing {
       const catalogo = await this.api.catalogo(slug);
       if (solicitud !== this.solicitud) return;
       this.catalogo.set(catalogo);
-      this.title.setTitle(`${catalogo.negocio.nombre} · Reserva tu cita`);
+      if (isPlatformServer(this.platformId)) {
+        this.transferState.set(claveCatalogo, catalogo);
+      }
+      this.seo.aplicarLanding(catalogo, slug);
     } catch (error) {
       if (solicitud !== this.solicitud) return;
       this.catalogo.set(null);
@@ -171,6 +292,7 @@ export class Landing {
       if (solicitud === this.solicitud) {
         this.cargando.set(false);
       }
+      finalizarTarea();
     }
   }
 

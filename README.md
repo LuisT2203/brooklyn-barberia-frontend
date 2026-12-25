@@ -7,7 +7,7 @@ App Angular de **reservas + fidelidad** para **Brooklyn Barbería 2.0** (Jr. Cas
 
 ## Stack
 
-- **Angular 22** (standalone components, signals, routing lazy, zoneless, sin SSR).
+- **Angular 22** (standalone components, signals, routing lazy, zoneless) con **SSR en tiempo de ejecución** para la landing pública (`/` y `/b/:slug`) y render en cliente para paneles, reserva, tarjetas y TV.
 - **Tailwind CSS v4** (`tailwindcss` + `@tailwindcss/postcss`) con tokens propios vía `@theme` y componentes en `@layer components`.
 - **Fuentes locales** con `@fontsource`: Anton (display), Inter Variable (texto), JetBrains Mono Variable (labels/código). No se llama a Google Fonts.
 - **QR real** con `qrcode` (PNG generado en el navegador) y **escáner QR real** con `@zxing/browser` + `@zxing/library` (cámara del dispositivo; requiere contexto seguro: `localhost`/`127.0.0.1` o HTTPS; siempre hay campo de código corto como respaldo).
@@ -23,11 +23,41 @@ App Angular de **reservas + fidelidad** para **Brooklyn Barbería 2.0** (Jr. Cas
 ```bash
 npm install        # dependencias
 npm start          # servidor de desarrollo → http://localhost:4200
-npm run build      # build de producción → dist/frontend/browser
+npm run build      # build de producción → dist/frontend/{browser,server}
+npm run serve:ssr:frontend   # servidor SSR local → http://localhost:${PORT:-80}
 npm run watch      # build en modo desarrollo con watch
 ```
 
-`npm start` usa `proxy.conf.json` (`/api` → `http://127.0.0.1:8080`) para que cookie y CSRF funcionen como mismo origen. El servidor de desarrollo usa `http://localhost:4200`; las rutas son del lado del cliente (al desplegar `dist/` en hosting estático hay que redirigir todo a `index.html`).
+`npm start` usa `proxy.conf.json` (`/api` → `http://127.0.0.1:8080`) para que cookie y CSRF funcionen como mismo origen. Para probar el SSR de producción en local contra el backend local:
+
+```bash
+PORT=4000 API_INTERNAL_URL=http://127.0.0.1:8080 npm run serve:ssr:frontend
+# PowerShell: $env:PORT='4000'; $env:API_INTERNAL_URL='http://127.0.0.1:8080'; npm run serve:ssr:frontend
+```
+
+## SSR, SEO técnico y variables de entorno (25/12/2026)
+
+- **Arquitectura:** `src/server.ts` (Express 5 + `AngularNodeAppEngine`) reemplaza el contenedor Nginx estático; `bk-web` sigue siendo un solo servicio y escucha en `PORT` (por defecto `80`). La landing y `/` se renderizan en servidor (`RenderMode.Server`); `/admin/**`, `/barbero/**`, `/tv/**`, `/b/:slug/reservar`, `/b/:slug/cita/**` y `/b/:slug/tarjeta/**` se renderizan en cliente (`RenderMode.Client`). El backend y la base de datos no cambiaron.
+- **Carga de datos SSR:** `Landing` usa `PendingTasks` para que el HTML espere el catálogo real; el catálogo se transfiere al navegador con `TransferState` (`bk-catalogo-{slug}`) y no se pide dos veces durante la hidratación. `provideClientHydration(withEventReplay())` queda en `app.config.ts`. En el servidor, `api-base.interceptor.ts` resuelve `/api/...` contra `API_INTERNAL_URL`; en el navegador sigue siendo relativo al mismo origen.
+- **Servidor (`src/server.ts`):**
+  - `301` real de `/` → `/b/${PUBLIC_SLUG}` (conserva query string) antes de Angular.
+  - `GET /robots.txt` y `GET /sitemap.xml` dinámicos con `PUBLIC_BASE_URL` y `PUBLIC_SLUG`; el sitemap solo lista la landing canónica.
+  - `X-Robots-Tag: noindex, nofollow` y `Cache-Control: private, no-store` en `/admin`, `/barbero`, `/tv`, `/api`, `/b/:slug/cita/...` y `/b/:slug/tarjeta/...`; la landing queda indexable con `Cache-Control: public, max-age=0, must-revalidate`.
+  - Proxy `/api/*` hacia `API_INTERNAL_URL` conservando cookies, CSRF, cuerpo y cabeceras; compresión gzip y estáticos con cache inmutable para archivos con hash.
+  - `allowedHosts` del motor SSR se arma con el host de `PUBLIC_BASE_URL`, `localhost`, `127.0.0.1`, `bk-web` y `NG_ALLOWED_HOSTS` opcional (protección contra Host header/SSRF).
+- **SEO en la landing (`SeoService` + `seo-util.ts`):** título y descripción con el nombre/localidad reales, canonical, Open Graph/Twitter con `PUBLIC_BASE_URL`, meta robots `index, follow` y JSON-LD `HairSalon` armado solo con el catálogo real (dirección, teléfono, horarios, `sameAs` Instagram/Google Maps y catálogo de servicios en PEN). No se incluyen `logo`, `image`, `geo`, `priceRange` ni `aggregateRating` inventados. Al salir de la landing se limpian canonical/JSON-LD y se marca `noindex` en rutas privadas.
+- **Contenido y performance:** mapa de Google embebido con `loading="lazy"` usando la dirección real; FAQ dinámica con datos del catálogo (reserva, cuenta, ubicación, horario, duración, servicios, fidelidad y gestión de cita); texto local natural en la sección de ubicación; skyline SVG con ventanas agrupadas en `path` para reducir DOM; animación de entrada sin `opacity: 0` en el H1 para mejorar LCP. Sin fotos, reseñas ni FAQ de pagos/estacionamiento inventadas.
+
+| Variable | Default | Uso |
+| --- | --- | --- |
+| `PUBLIC_BASE_URL` | `https://brooklyn.terandigital.com` | Canonical, Open Graph, `og:image`, JSON-LD, `robots.txt` y `sitemap.xml`. Al tener dominio final se cambia esta variable y DNS, sin recompilar. |
+| `PUBLIC_SLUG` | `brooklyn` | Redirección `301` de `/` y URL del sitemap. |
+| `API_INTERNAL_URL` | `http://bk-api:8080` | URL interna que usa el SSR para el catálogo y el proxy `/api`. En local: `http://127.0.0.1:8080`. |
+| `PORT` | `80` | Puerto donde escucha `bk-web` (Dockerfile y Easypanel). |
+| `NG_ALLOWED_HOSTS` | vacío | Hosts adicionales permitidos por el motor SSR (separados por coma), además del host de `PUBLIC_BASE_URL`. |
+
+- **Docker:** `Dockerfile` multi-etapa `node:22-alpine` (build `npm ci && npm run build`) → `node:22-alpine` runtime (`npm ci --omit=dev`, `node dist/frontend/server/server.mjs`, `EXPOSE 80`). `src/server.ts` sirve `dist/frontend/browser` y la API se proxya desde el mismo `bk-web`.
+- **Verificación local (25/12/2026):** `npm run build` OK; `curl -A Googlebot /b/brooklyn` devuelve HTML con H1, servicios/precios, horarios, FAQ, canonical, OG y JSON-LD `HairSalon`; `/` → `301 /b/brooklyn`; `robots.txt`/`sitemap.xml` 200; cabeceras `noindex` en rutas privadas/token; login dueño por proxy con cookie+CSRF OK; hidratación sin errores de consola ni segunda petición del catálogo; Lighthouse móvil local: Performance 79, Accessibility 100, Best Practices 100, SEO 100 (LCP 1.1 s, CLS 0).
 
 ## Credenciales demo (perfil `dev` del backend)
 
@@ -373,7 +403,7 @@ Las credenciales demo **no se publican en este README**; las crea el seed local 
 ### Actualización 24/12/2026 — Vista previa Open Graph (WhatsApp / redes)
 
 - `public/og-brooklyn-v1.jpg` (1200×630, JPEG ~97 KB, fondo oscuro con marca, claim, URL y captura del landing) + meta tags en `src/index.html`: `og:type`, `og:site_name`, `og:locale`, `og:title`, `og:description`, `og:url`, `og:image` (secure_url, type, width, height, alt) y `twitter:card`/`twitter:title`/`twitter:description`/`twitter:image`.
-- `/b/brooklyn` es SPA estática: Nginx devuelve `index.html` con las etiquetas ya en el HTML inicial (los crawlers de WhatsApp no ejecutan Angular). `og:url` y `og:image` apuntan a `https://brooklyn.terandigital.com/...`; si se cambia de dominio hay que actualizarlos.
+- `/b/brooklyn` se sirve con SSR: el HTML inicial ya incluye title, description, canonical, `og:url`, `og:image` y `twitter:*` armados con `PUBLIC_BASE_URL` (y el JSON-LD `HairSalon` con datos reales). Al cambiar de dominio se actualiza `PUBLIC_BASE_URL` en Easypanel sin recompilar. `public/og-brooklyn-v1.jpg` se mantiene como imagen OG hasta tener una foto real.
 - Para forzar una vista previa nueva tras cambios, compartir con query distinto (p. ej. `?v=2`) o pasar la URL por el Sharing Debugger de Facebook.
 
 ### Actualización 24/12/2026 — Estadísticas del negocio
@@ -480,13 +510,20 @@ Las credenciales demo **no se publican en este README**; las crea el seed local 
 
 ```text
 frontend/
-├─ public/favicon.svg
+├─ Dockerfile                    # build Node 22 → runtime Node SSR en el puerto 80
+├─ public/favicon.svg / og-brooklyn-v1.jpg
 ├─ src/
+│  ├─ server.ts                  # Express: SSR, proxy /api, robots, sitemap, 301, noindex, cache
+│  ├─ main.server.ts             # bootstrap del servidor
 │  ├─ index.html
 │  ├─ styles.css                 # Tailwind v4 + tokens (@theme) + componentes (@layer components)
 │  └─ app/
-│     ├─ app.ts / app.config.ts / app.routes.ts
+│     ├─ app.ts / app.config.ts / app.config.server.ts / app.routes.ts / app.routes.server.ts
 │     ├─ core/
+│     │  ├─ runtime-config.ts         # tokens/env de SEO y SSR
+│     │  ├─ api-base.interceptor.ts   # /api relativo en navegador, URL interna en SSR
+│     │  ├─ seo.service.ts             # canonical, OG, robots y JSON-LD en la landing
+│     │  ├─ seo-util.ts                # título, descripción y HairSalon desde el catálogo
 │     │  ├─ modelos.ts               # Entidades mock legadas en español
 │     │  ├─ mock-data.ts             # Datos mock legados (solo NEGOCIO en Servicios)
 │     │  ├─ formatos.ts              # Fechas/horas/soles, helpers de calendario puro

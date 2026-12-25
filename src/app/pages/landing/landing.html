@@ -40,12 +40,13 @@
         <a
           [routerLink]="['/b', slug()]"
           class="inline-flex min-h-11 items-end gap-2 py-1 text-papel"
-          [attr.aria-label]="negocio.nombre + ', ir al inicio'"
+          [attr.aria-label]="negocio.nombre"
         >
           @if (negocio.logoUrl) {
             <img [src]="negocio.logoUrl" [alt]="negocio.nombre" class="h-10 max-w-[10rem] object-contain" />
           } @else {
             <span class="font-display text-[1.7rem] leading-none tracking-[0.02em]">{{ marca().principal }}</span>
+            {{ ' ' }}
             @if (marca().secundaria) {
               <span
                 class="mb-0.5 font-mono text-[0.5rem] font-bold leading-[1.15] tracking-[0.18em]"
@@ -525,63 +526,23 @@
 
             <!-- Ubicación -->
             <div class="flex flex-col overflow-hidden rounded-[28px] border-2 border-tinta bg-hueso">
-              <div class="relative h-48 border-b-2 border-tinta bg-[#e7e2d2] sm:h-56" aria-hidden="true">
-                <svg
-                  viewBox="0 0 600 220"
-                  preserveAspectRatio="xMidYMid slice"
-                  class="absolute inset-0 h-full w-full"
-                  aria-hidden="true"
-                >
-                  <rect width="600" height="220" fill="#E7E2D2" />
-                  <g fill="#D9D2BE">
-                    <rect x="18" y="14" width="128" height="46" rx="9" />
-                    <rect x="164" y="10" width="126" height="40" rx="9" />
-                    <rect x="312" y="6" width="168" height="54" rx="9" />
-                    <rect x="498" y="16" width="120" height="44" rx="9" />
-                    <rect x="22" y="88" width="146" height="44" rx="9" />
-                    <rect x="186" y="92" width="118" height="40" rx="9" />
-                    <rect x="322" y="90" width="150" height="46" rx="9" />
-                    <rect x="492" y="88" width="136" height="44" rx="9" />
-                    <rect x="14" y="160" width="170" height="50" rx="9" />
-                    <rect x="202" y="162" width="134" height="48" rx="9" />
-                    <rect x="354" y="158" width="120" height="52" rx="9" />
-                    <rect x="492" y="160" width="130" height="50" rx="9" />
-                  </g>
-                  <g fill="none" stroke="#faf7ee" stroke-linecap="round">
-                    <path d="M-10 74 C 160 66, 380 72, 610 62" stroke-width="20" />
-                    <path d="M-10 146 C 180 138, 400 146, 610 138" stroke-width="18" />
-                    <path d="M166 -10 C 172 70, 150 150, 158 230" stroke-width="18" />
-                    <path d="M476 -10 C 470 70, 480 150, 490 230" stroke-width="18" />
-                  </g>
-                  <g fill="none" stroke="#b8b09b" stroke-width="1.6" stroke-dasharray="7 8">
-                    <path d="M-10 74 C 160 66, 380 72, 610 62" />
-                    <path d="M-10 146 C 180 138, 400 146, 610 138" />
-                  </g>
-                  <g fill="#c9c1ac">
-                    <circle cx="120" cy="180" r="6" />
-                    <circle cx="132" cy="188" r="4.5" />
-                    <circle cx="545" cy="40" r="5" />
-                    <circle cx="556" cy="48" r="3.5" />
-                  </g>
-                </svg>
-
-                <span
-                  class="absolute bottom-3 left-3 rounded-full border-[1.5px] border-tinta bg-hueso px-2.5 py-1 font-mono text-[0.58rem] font-bold uppercase tracking-[0.14em] text-tinta"
-                  >Mapa referencial</span
-                >
-
-                <div class="absolute left-1/2 top-[44%] flex -translate-x-1/2 -translate-y-1/2 flex-col items-center">
-                  <span
-                    class="relative flex h-12 w-12 items-center justify-center rounded-full border-2 border-tinta bg-lima text-tinta shadow-[4px_4px_0_0_#0b0c0a]"
+              <div class="relative h-56 border-b-2 border-tinta bg-[#e7e2d2] sm:h-64">
+                @if (mapaEmbedUrl(); as mapaUrl) {
+                  <iframe
+                    [src]="mapaUrl"
+                    class="absolute inset-0 h-full w-full border-0"
+                    loading="lazy"
+                    title="Ubicación de {{ negocio.nombre }} en Google Maps"
+                    referrerpolicy="no-referrer-when-downgrade"
+                    allowfullscreen
+                  ></iframe>
+                } @else {
+                  <div
+                    class="flex h-full items-center justify-center px-6 text-center text-sm text-oliva"
                   >
-                    <app-icono nombre="ubicacion" [tamano]="24" />
-                    <span class="pin-pulso absolute inset-0 rounded-full border-2 border-lima"></span>
-                  </span>
-                  <span
-                    class="mt-2 max-w-[16rem] truncate rounded-lg border-2 border-tinta bg-tinta px-2.5 py-1 font-mono text-[0.6rem] font-bold uppercase tracking-[0.12em] text-papel shadow-[3px_3px_0_0_#c8ff3d]"
-                    >{{ direccion().corta }}</span
-                  >
-                </div>
+                    Ubicación no disponible por ahora.
+                  </div>
+                }
               </div>
 
               <div class="flex flex-1 flex-col p-6 sm:p-8">
@@ -593,8 +554,13 @@
                   <p class="mt-1 text-[1.02rem] font-semibold">{{ direccion().resto }}</p>
                 }
                 <p class="mt-3 text-sm leading-relaxed text-oliva">
-                  Te esperamos en {{ negocio.direccion }}. Toca “Cómo llegar” y Google Maps te lleva
-                  desde donde estés.
+                  Te esperamos en {{ negocio.direccion }}.
+                  @if (localidad()) {
+                    Si buscas una barbería en {{ localidad() }}, toca “Cómo llegar” y Google Maps te
+                    lleva desde donde estás.
+                  } @else {
+                    Toca “Cómo llegar” y Google Maps te lleva desde donde estás.
+                  }
                 </p>
                 <div class="mt-6 flex flex-col gap-3 sm:flex-row">
                   <a [href]="mapsUrl()" target="_blank" rel="noopener" class="btn btn-lima">
@@ -720,6 +686,46 @@
           </div>
         </div>
       </section>
+
+      <!-- ===================== PREGUNTAS FRECUENTES ===================== -->
+      <section id="preguntas" class="scroll-mt-20 bg-hueso text-tinta">
+        <div class="contenedor py-16 sm:py-20 lg:py-24">
+          <div class="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-14">
+            <header>
+              <p class="etiqueta text-oliva"><span class="text-tinta">05</span> - Preguntas frecuentes</p>
+              <h2 class="texto-display mt-2 text-[clamp(2.6rem,6.4vw,4.6rem)]">Antes de tu cita</h2>
+              <p class="mt-5 max-w-md text-[0.95rem] leading-relaxed text-oliva">
+                Respuestas rápidas con la información real de {{ negocio.nombre }}. Si tienes otra
+                duda, escríbenos por WhatsApp.
+              </p>
+              <a [href]="whatsappConsulta()" target="_blank" rel="noopener" class="btn btn-tinta mt-6">
+                <app-icono nombre="whatsapp" [tamano]="18" />
+                Preguntar por WhatsApp
+              </a>
+            </header>
+
+            <div class="divide-y-2 divide-tinta/15 border-y-2 border-tinta">
+              @for (faq of preguntasFrecuentes(); track faq.pregunta) {
+                <details class="group">
+                  <summary
+                    class="flex cursor-pointer list-none items-center justify-between gap-4 py-5 font-display text-[1.35rem] uppercase leading-none sm:text-[1.6rem] [&::-webkit-details-marker]:hidden"
+                  >
+                    <span>{{ faq.pregunta }}</span>
+                    <span
+                      class="shrink-0 font-mono text-2xl font-bold text-oliva transition-transform duration-200 group-open:rotate-45"
+                      aria-hidden="true"
+                      >+</span
+                    >
+                  </summary>
+                  <p class="pb-5 pr-10 text-[0.95rem] leading-relaxed text-oliva">
+                    {{ faq.respuesta }}
+                  </p>
+                </details>
+              }
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- ===================== FOOTER ===================== -->
@@ -797,6 +803,9 @@
               </li>
               <li>
                 <a [routerLink]="['/b', slug()]" fragment="equipo" class="footer-link">Nuestro equipo</a>
+              </li>
+              <li>
+                <a [routerLink]="['/b', slug()]" fragment="preguntas" class="footer-link">Preguntas frecuentes</a>
               </li>
             </ul>
           </div>
