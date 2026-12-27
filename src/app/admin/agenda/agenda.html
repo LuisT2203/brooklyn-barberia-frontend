@@ -410,14 +410,6 @@
                               Aún no llega · {{ horaDeLocal(cita.avisoNoLlegaEn!) }}
                             </span>
                           }
-                          @if (esTelefonoSinVerificar(cita)) {
-                            <span
-                              class="mt-2.5 inline-flex items-center gap-1.5 rounded-full border-2 border-tinta bg-naranja px-2.5 py-1 font-mono text-[0.62rem] font-bold tracking-[0.03em] uppercase"
-                            >
-                              <app-icono nombre="alerta" [tamano]="13" />
-                              Teléfono sin verificar
-                            </span>
-                          }
                         </button>
 
                         @if (accionRapidaCita(cita.estado); as rapida) {

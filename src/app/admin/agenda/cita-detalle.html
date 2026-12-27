@@ -73,14 +73,6 @@
                 </a>
               </div>
             }
-            @if (telefonoSinVerificar()) {
-              <p
-                class="mt-2 inline-flex items-center gap-1.5 rounded-full border-2 border-tinta bg-naranja px-2.5 py-1 font-mono text-[0.62rem] font-bold tracking-[0.04em] uppercase"
-              >
-                <app-icono nombre="alerta" [tamano]="13" />
-                Teléfono sin verificar
-              </p>
-            }
           </div>
         </div>
 
@@ -194,33 +186,16 @@
             }
           }
           @case ('PENDIENTE') {
-            @if (telefonoSinVerificar()) {
-              <div
-                class="mt-3.5 flex items-start gap-2.5 rounded-2xl border-2 border-tinta bg-naranja px-3.5 py-3 text-[0.84rem] leading-snug"
-                role="note"
-              >
-                <app-icono nombre="alerta" [tamano]="17" class="mt-0.5 shrink-0" />
-                <p>
-                  <strong class="font-bold">Teléfono sin verificar.</strong>
-                  Si el cliente no verificó su teléfono, no podrás confirmar hasta que lo verifique
-                  por WhatsApp (salvo que esté dado de baja de mensajes).
-                  @if (cita.retencionHasta) {
-                    La reserva sigue retenida hasta las {{ horaLocal(cita.retencionHasta) }} h.
-                  }
-                </p>
-              </div>
-            } @else {
-              <div class="mt-3.5 flex items-start gap-2.5 rounded-2xl border-2 border-tinta bg-ambar px-3.5 py-3 text-[0.84rem] leading-snug">
-                <app-icono nombre="reloj" [tamano]="17" class="mt-0.5 shrink-0" />
-                <p>
-                  <strong class="font-bold">Por confirmar.</strong>
-                  @if (cita.retencionHasta) {
-                    Reserva en línea con retención hasta las {{ horaLocal(cita.retencionHasta) }} h.
-                  }
-                  Confirma la cita para que ocupe su horario como confirmada.
-                </p>
-              </div>
-            }
+            <div class="mt-3.5 flex items-start gap-2.5 rounded-2xl border-2 border-tinta bg-ambar px-3.5 py-3 text-[0.84rem] leading-snug">
+              <app-icono nombre="reloj" [tamano]="17" class="mt-0.5 shrink-0" />
+              <p>
+                <strong class="font-bold">Por confirmar.</strong>
+                @if (cita.retencionHasta) {
+                  Reserva en línea con retención hasta las {{ horaLocal(cita.retencionHasta) }} h.
+                }
+                Confirma la cita para que ocupe su horario como confirmada.
+              </p>
+            </div>
           }
           @case ('COMPLETADA') {
             <div class="mt-3.5 flex items-start gap-2.5 rounded-2xl border-2 border-tinta/20 bg-papel px-3.5 py-3 text-[0.84rem] leading-snug text-oliva">

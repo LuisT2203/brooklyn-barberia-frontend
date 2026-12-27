@@ -16,7 +16,6 @@ import { mensajeErrorApi } from '../../core/catalogo-admin.service';
 import { CitaAdmin } from '../../core/citas-admin.service';
 import {
   esEstadoCerrado,
-  esTelefonoSinVerificar,
   etiquetaEstadoCita,
   iconoEstadoCita,
 } from '../../core/estados-cita';
@@ -48,8 +47,6 @@ interface CitaVista {
   rango: string;
   inicialCliente: string;
   cerrada: boolean;
-  /** Reserva pública PENDIENTE con teléfono sin verificar: Confirmar queda bloqueado. */
-  telefonoSinVerificar: boolean;
 }
 
 /**
@@ -144,7 +141,6 @@ export class BarberoAgenda {
         rango: `${horaDeLocal(cita.inicio)} – ${horaDeLocal(cita.fin)}`,
         inicialCliente: inicialDe(cita.cliente.nombre),
         cerrada: esEstadoCerrado(cita.estado),
-        telefonoSinVerificar: esTelefonoSinVerificar(cita),
       };
     });
   });
