@@ -12,16 +12,18 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { compartirEnlace, copiarAlPortapapeles } from '../../core/compartir';
+import { etiquetaEstadoCita, iconoEstadoCita } from '../../core/estados-cita';
 import {
   formatearFechaCompleta,
   formatearFechaLarga,
   formatearSoles,
   proximosDias,
 } from '../../core/formatos';
-import { OpcionDia } from '../../core/modelos';
+import { EstadoCita, OpcionDia } from '../../core/modelos';
 import {
   CatalogoPublico,
   CitaPublicaCreada,
+  CitaPublicaDetalle,
   NegocioPublico,
   PublicoApiService,
   ServicioPublico,
@@ -42,22 +44,45 @@ import {
 import { guardarTokenTarjeta } from '../../core/tarjeta-util';
 import { fechaDeLocal, fechaEnLima, horaDeLocal } from '../../core/tiempo-lima';
 import { ToastService } from '../../core/toast.service';
-import { Icono } from '../../shared/icono';
+import { Icono, IconoNombre } from '../../shared/icono';
+import { VerificarTelefono } from '../../shared/verificar-telefono';
 
 interface PasoWizard {
   n: number;
   etiqueta: string;
 }
 
+const TEXTOS_EXITO: Record<EstadoCita, { titulo: string; enfasis: string; resto: string }> = {
+  PENDIENTE: { titulo: 'Reserva recibida', enfasis: 'El negocio debe confirmar tu cita.', resto: 'Guarda tu enlace de gestión para reprogramar o cancelar dentro de la ventana permitida.' },
+  CONFIRMADA: { titulo: 'Cita confirmada', enfasis: 'El negocio confirmó tu cita.', resto: 'Te esperamos en el local; guarda tu enlace de gestión para reprogramar o cancelar dentro de la ventana permitida.' },
+  EN_ATENCION: { titulo: 'Te están atendiendo', enfasis: 'Tu cita está en atención.', resto: 'El barbero ya empezó a atenderte. ¡Que disfrutes tu visita!' },
+  COMPLETADA: { titulo: '¡Hasta pronto!', enfasis: 'Esta cita ya fue completada.', resto: '¡Gracias por tu visita! Puedes reservar otra cita cuando quieras.' },
+  NO_ASISTIO: { titulo: 'Cita no asistida', enfasis: 'Esta cita quedó registrada como no asistió.', resto: 'Puedes reservar otra cita cuando quieras.' },
+  CANCELADA: { titulo: 'Cita cancelada', enfasis: 'Esta cita fue cancelada y tu horario quedó libre.', resto: 'Puedes reservar otra cita cuando quieras.' },
+  EXPIRADA: { titulo: 'Reserva expirada', enfasis: 'El tiempo para confirmar tu reserva venció y la hora quedó liberada.', resto: 'Puedes reservar otra cita cuando quieras.' },
+};
+
+const BADGE_EXITO: Record<EstadoCita, string> = {
+  PENDIENTE: 'bg-ambar',
+  CONFIRMADA: 'bg-lima',
+  EN_ATENCION: 'bg-lima',
+  COMPLETADA: 'bg-papel',
+  NO_ASISTIO: 'bg-naranja',
+  CANCELADA: 'bg-papel',
+  EXPIRADA: 'bg-papel',
+};
+
 /**
  * Wizard de reserva pública (/b/:slug/reservar): servicio → barbero habilitado → fecha y hora
  * reales → datos + consentimiento → resumen y confirmación (POST /api/publico/b/{slug}/citas).
- * La reserva queda PENDIENTE; el negocio la confirma desde el panel. En éxito muestra el link
- * de gestión (/b/{slug}/cita/{token}) y la descarga .ics.
+ * Si la respuesta 201 trae `requiereVerificacionTelefono: true`, antes del éxito se muestra el
+ * paso "Verifica tu número" (código de 6 dígitos por WhatsApp). La reserva queda PENDIENTE; el
+ * negocio la confirma desde el panel. En éxito muestra el link de gestión
+ * (/b/{slug}/cita/{token}) y la descarga .ics.
  */
 @Component({
   selector: 'app-reserva',
-  imports: [RouterLink, Icono],
+  imports: [RouterLink, Icono, VerificarTelefono],
   templateUrl: './reserva.html',
   styleUrl: './reserva.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -147,6 +172,10 @@ export class Reserva {
   readonly consentimiento = signal(false);
   readonly intentoDatos = signal(false);
   readonly citaCreada = signal<CitaPublicaCreada | null>(null);
+  /** Tras el 201 con `requiereVerificacionTelefono: true` se muestra el paso de verificación. */
+  readonly verificacionPendiente = signal(false);
+  /** `true` cuando el usuario acaba de verificar su número en esta reserva. */
+  readonly verificacionCompletada = signal(false);
 
   // Horas disponibles
   readonly horas = signal<string[]>([]);
@@ -162,6 +191,7 @@ export class Reserva {
   private readonly contenedorWizard = viewChild<ElementRef<HTMLElement>>('wizard');
   private readonly tituloPaso = viewChild<ElementRef<HTMLElement>>('tituloPaso');
   private readonly tituloExito = viewChild<ElementRef<HTMLElement>>('tituloExito');
+  private readonly tituloVerificacion = viewChild<ElementRef<HTMLElement>>('tituloVerificacion');
   private readonly alertaReserva = viewChild<ElementRef<HTMLElement>>('alertaReserva');
   private readonly inputNombre = viewChild<ElementRef<HTMLInputElement>>('inputNombre');
   private readonly inputCelular = viewChild<ElementRef<HTMLInputElement>>('inputCelular');
@@ -538,8 +568,15 @@ export class Reserva {
         // El cliente se creó en esta reserva: su tarjeta queda recordada en este dispositivo.
         guardarTokenTarjeta(this.slug(), cita.tarjetaToken);
       }
+      this.verificacionCompletada.set(false);
+      const requiereVerificacion = cita.requiereVerificacionTelefono === true;
+      this.verificacionPendiente.set(requiereVerificacion);
       setTimeout(() => {
-        this.tituloExito()?.nativeElement.focus({ preventScroll: true });
+        if (requiereVerificacion) {
+          this.tituloVerificacion()?.nativeElement.focus({ preventScroll: true });
+        } else {
+          this.tituloExito()?.nativeElement.focus({ preventScroll: true });
+        }
         this.desplazarAlWizard();
       }, 30);
     } catch (error) {
@@ -586,9 +623,100 @@ export class Reserva {
     this.irAPaso(3);
   }
 
+  /* ---------------------- Verificación de teléfono (OTP) ----------------- */
+
+  /** Verificación exitosa (200): se actualiza la cita y se muestra el estado real de la reserva. */
+  alVerificarTelefonoReserva(detalle: CitaPublicaDetalle): void {
+    this.sincronizarDetalleReserva(detalle);
+    this.verificacionPendiente.set(false);
+    this.verificacionCompletada.set(
+      detalle.estado === 'PENDIENTE' && detalle.telefonoVerificado !== false,
+    );
+    this.enfocarExito();
+  }
+
+  /** Respuesta de un reenvío exitoso: mantiene la cita sincronizada sin salir de la verificación. */
+  alActualizarReserva(detalle: CitaPublicaDetalle): void {
+    this.sincronizarDetalleReserva(detalle);
+    if (!detalle.requiereVerificacionTelefono) {
+      // La verificación ya no es necesaria (p. ej. se verificó en otra pestaña o se desactivó).
+      this.verificacionPendiente.set(false);
+      this.verificacionCompletada.set(
+        detalle.estado === 'PENDIENTE' && detalle.telefonoVerificado === true,
+      );
+      this.enfocarExito();
+    }
+  }
+
+  /** El bloque de verificación pidió resincronizar (404, verificación inactiva o estado cambiado). */
+  async recargarTrasVerificacionReserva(): Promise<void> {
+    const actual = this.citaCreada();
+    if (!actual) return;
+    try {
+      const detalle = await this.api.obtenerCita(actual.gestionToken);
+      if (!detalle.requiereVerificacionTelefono) {
+        this.alActualizarReserva(detalle);
+      }
+    } catch {
+      // El bloque de verificación conserva su propio mensaje de error.
+    }
+  }
+
+  private sincronizarDetalleReserva(detalle: CitaPublicaDetalle): void {
+    const actual = this.citaCreada();
+    if (!actual) return;
+    if (detalle.estado !== 'PENDIENTE') {
+      // Si la cita venció o se canceló durante la verificación, ya no está "verificada y pendiente".
+      this.verificacionCompletada.set(false);
+    }
+    this.citaCreada.set({
+      ...actual,
+      estado: detalle.estado,
+      retencionHasta: detalle.retencionHasta ?? null,
+    });
+  }
+
+  /**
+   * Pantalla de éxito consciente del estado real de la cita: solo PENDIENTE muestra retención y
+   * texto de "pendiente de confirmación"; los estados cerrados explican que la hora quedó libre
+   * y el .ics solo se ofrece si la cita sigue siendo válida (PENDIENTE, CONFIRMADA o EN_ATENCION).
+   */
+  resumenExito(cita: CitaPublicaCreada) {
+    const estado = cita.estado;
+    const texto = TEXTOS_EXITO[estado];
+    const ics = estado === 'PENDIENTE' || estado === 'CONFIRMADA' || estado === 'EN_ATENCION';
+    const cerrada = estado === 'EXPIRADA' || estado === 'CANCELADA' || estado === 'NO_ASISTIO';
+    const icono: IconoNombre = estado === 'PENDIENTE' ? 'check' : iconoEstadoCita(estado);
+    const nota =
+      estado === 'PENDIENTE' || estado === 'CONFIRMADA'
+        ? 'Guarda o comparte tu link de gestión (es personal): te sirve para reprogramar o cancelar antes de la cita.'
+        : 'Guarda o comparte tu link de gestión (es personal): te permite consultar el estado de tu cita.';
+    return {
+      titulo: texto.titulo,
+      etiqueta: estado === 'PENDIENTE' ? 'Pendiente de confirmación' : etiquetaEstadoCita(estado),
+      icono,
+      circulo: cerrada ? 'bg-ambar' : 'bg-lima',
+      badge: BADGE_EXITO[estado],
+      enfasis: texto.enfasis,
+      resto: texto.resto,
+      nota: ics ? `${nota} El archivo .ics solo agrega la cita a tu calendario.` : nota,
+      retencion: estado === 'PENDIENTE',
+      ics,
+    };
+  }
+
+  private enfocarExito(): void {
+    setTimeout(() => {
+      this.tituloExito()?.nativeElement.focus({ preventScroll: true });
+      this.desplazarAlWizard();
+    }, 30);
+  }
+
   /** Vuelve al paso 1 tras una reserva exitosa (para reservar otra cita). */
   reservarOtra(): void {
     this.citaCreada.set(null);
+    this.verificacionPendiente.set(false);
+    this.verificacionCompletada.set(false);
     this.reiniciarEstadoWizard();
     this.intentoDatos.set(false);
     setTimeout(() => {

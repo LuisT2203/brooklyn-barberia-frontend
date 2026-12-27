@@ -35,17 +35,19 @@ import {
 import { fechaDeLocal, fechaEnLima, horaDeLocal } from '../../core/tiempo-lima';
 import { ToastService } from '../../core/toast.service';
 import { Icono } from '../../shared/icono';
+import { VerificarTelefono } from '../../shared/verificar-telefono';
 
 type AccionError = 'reprogramar' | 'cancelar' | null;
 
 /**
  * Gestión pública de una cita por token (/b/:slug/cita/:token, CU-02): detalle sin login,
- * reprogramar con horas reales (excluyendo la propia cita), cancelar con motivo opcional,
- * descarga .ics y contacto por WhatsApp. Si el token no existe muestra "Enlace no válido".
+ * verificación de teléfono pendiente (código OTP por WhatsApp), reprogramar con horas reales
+ * (excluyendo la propia cita), cancelar con motivo opcional, descarga .ics y contacto por
+ * WhatsApp. Si el token no existe muestra "Enlace no válido".
  */
 @Component({
   selector: 'app-gestion-cita',
-  imports: [RouterLink, Icono],
+  imports: [RouterLink, Icono, VerificarTelefono],
   templateUrl: './gestion-cita.html',
   styleUrl: './gestion-cita.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -250,7 +252,9 @@ export class GestionCita {
   subtextoHero(cita: CitaPublicaDetalle): string {
     switch (cita.estado) {
       case 'PENDIENTE':
-        return 'El negocio debe confirmar tu cita. Guarda este enlace para gestionarla cuando quieras.';
+        return cita.requiereVerificacionTelefono
+          ? 'Falta verificar tu número por WhatsApp. Cuando lo verifiques, el negocio podrá confirmar tu cita.'
+          : 'El negocio debe confirmar tu cita. Guarda este enlace para gestionarla cuando quieras.';
       case 'CONFIRMADA':
         return 'Te esperamos en el local. Puedes reprogramar o cancelar mientras estés dentro de la ventana permitida.';
       case 'EN_ATENCION':
@@ -315,6 +319,32 @@ export class GestionCita {
     } else if (resultado === 'error') {
       this.toast.mostrar('No se pudo compartir ni copiar el enlace. Cópialo desde la barra del navegador.', 'alerta');
     }
+  }
+
+  /* ------------------------ Verificación de teléfono --------------------- */
+
+  /** Verificación exitosa (200): actualiza el detalle y avisa que el negocio ya puede confirmar. */
+  alVerificarTelefono(detalle: CitaPublicaDetalle): void {
+    this.cita.set(detalle);
+    this.aviso.set(
+      detalle.estado === 'PENDIENTE'
+        ? 'Número verificado. El negocio ya puede confirmar tu cita.'
+        : 'Número verificado.',
+    );
+    setTimeout(() => {
+      this.tituloPrincipal()?.nativeElement.focus({ preventScroll: true });
+      this.desplazarArriba();
+    }, 40);
+  }
+
+  /** Respuesta de un reenvío exitoso: mantiene el detalle sincronizado sin salir del bloque. */
+  alActualizarCita(detalle: CitaPublicaDetalle): void {
+    this.cita.set(detalle);
+  }
+
+  /** El bloque de verificación pidió resincronizar (404, verificación inactiva o estado cambiado). */
+  recargarTrasVerificacion(): void {
+    void this.cargar(false);
   }
 
   /* ----------------------------- Reprogramar ----------------------------- */

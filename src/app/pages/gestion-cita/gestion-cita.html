@@ -160,6 +160,16 @@
           </header>
 
           <div class="p-5 sm:p-8">
+            @if (cita.requiereVerificacionTelefono) {
+              <app-verificar-telefono
+                class="mb-5"
+                [token]="token()"
+                (verificado)="alVerificarTelefono($event)"
+                (actualizada)="alActualizarCita($event)"
+                (recargar)="recargarTrasVerificacion()"
+              />
+            }
+
             <!-- ===================== DETALLE ===================== -->
             <dl class="overflow-hidden rounded-2xl border-2 border-tinta bg-white">
               <div class="gestion-fila">

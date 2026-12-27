@@ -18,6 +18,7 @@ import {
 } from '../../core/citas-admin.service';
 import {
   claseChipEstado,
+  esTelefonoSinVerificar,
   etiquetaEstadoCita,
   iconoEstadoCita,
   mensajeExitoAccion,
@@ -76,6 +77,11 @@ export class CitaDetalle {
   readonly telefono = computed(() => this.cita()?.cliente.telefono ?? null);
   readonly digitosTelefono = computed(() => telefonoDigitos(this.telefono()));
   readonly enProceso = computed(() => this.ocupado() !== null);
+  /** Reserva pública PENDIENTE con teléfono sin verificar (aviso informativo; no bloquea Confirmar). */
+  readonly telefonoSinVerificar = computed(() => {
+    const cita = this.cita();
+    return !!cita && esTelefonoSinVerificar(cita);
+  });
 
   abrir(cita: CitaAdmin): void {
     this.cita.set(cita);

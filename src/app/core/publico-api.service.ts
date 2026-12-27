@@ -117,6 +117,11 @@ export interface CitaPublicaCreada {
   negocio: NegocioResumenPublico;
   /** Solo viaja en el 201 cuando el cliente fue creado en esa misma reserva. */
   tarjetaToken?: string | null;
+  /**
+   * `true` si el teléfono del cliente aún no está verificado y la verificación por WhatsApp está
+   * activa: la UI debe pedir el código de 6 dígitos antes de mostrar la reserva como creada.
+   */
+  requiereVerificacionTelefono: boolean;
 }
 
 export interface CitaPublicaDetalle {
@@ -132,6 +137,10 @@ export interface CitaPublicaDetalle {
   retencionHasta?: string | null;
   puedeReprogramar: boolean;
   puedeCancelar: boolean;
+  /** `true` si el cliente ya verificó su teléfono por WhatsApp. */
+  telefonoVerificado: boolean;
+  /** `true` solo si la cita está PENDIENTE, el teléfono no está verificado y la verificación está activa. */
+  requiereVerificacionTelefono: boolean;
 }
 
 export interface DisponibilidadPublica {
@@ -300,6 +309,22 @@ export function estadoHttpError(error: unknown): number {
   return error instanceof HttpErrorResponse ? error.status : 0;
 }
 
+/**
+ * Segundos de espera que indica el backend en el header `Retry-After` (respuestas 429 de
+ * verificación/reenvío), o `null` si no viene o no es un número positivo.
+ */
+export function segundosEsperaPublico(error: unknown): number | null {
+  if (!(error instanceof HttpErrorResponse)) {
+    return null;
+  }
+  const valor = error.headers?.get('Retry-After');
+  if (!valor) {
+    return null;
+  }
+  const segundos = Number.parseInt(valor.trim(), 10);
+  return Number.isFinite(segundos) && segundos > 0 ? segundos : null;
+}
+
 /* ==========================================================================
    Servicio HTTP de la reserva pública y gestión por token
    ========================================================================== */
@@ -381,6 +406,34 @@ export class PublicoApiService {
       this.http.post<CitaPublicaDetalle>(
         `/api/publico/citas/${encodeURIComponent(token)}/cancelar`,
         limpio ? { motivo: limpio } : {},
+      ),
+    );
+  }
+
+  /**
+   * Verifica el teléfono de la cita con el código OTP de 6 dígitos enviado por WhatsApp.
+   * 200 → detalle actualizado (`telefonoVerificado: true`); 400 código inválido/vencido;
+   * 429 con `Retry-After`; 404 enlace no válido; 409 verificación no habilitada.
+   */
+  async verificarTelefono(token: string, codigo: string): Promise<CitaPublicaDetalle> {
+    return firstValueFrom(
+      this.http.post<CitaPublicaDetalle>(
+        `/api/publico/citas/${encodeURIComponent(token)}/verificar-telefono`,
+        { codigo },
+      ),
+    );
+  }
+
+  /**
+   * Reenvía un código OTP nuevo para la cita (cooldown de 60 s y cupo por hora en backend).
+   * 200 → detalle actualizado (idempotente si el teléfono ya estaba verificado); 429 con
+   * `Retry-After`; 409 si la cita ya no está PENDIENTE o la verificación está inactiva.
+   */
+  async reenviarCodigo(token: string): Promise<CitaPublicaDetalle> {
+    return firstValueFrom(
+      this.http.post<CitaPublicaDetalle>(
+        `/api/publico/citas/${encodeURIComponent(token)}/reenviar-codigo`,
+        null,
       ),
     );
   }

@@ -96,7 +96,111 @@
             <a [routerLink]="['/b', slug()]" class="btn btn-linea">Volver al inicio</a>
           </div>
         </section>
+      } @else if (verificacionPendiente() && citaCreada(); as cita) {
+        <!-- ===================== VERIFICA TU NÚMERO (OTP) ===================== -->
+        <section
+          class="anim-subir overflow-hidden rounded-[28px] border-2 border-tinta bg-hueso shadow-bruto"
+          aria-labelledby="titulo-verificacion"
+        >
+          <div
+            class="zona-oscura relative overflow-hidden border-b-2 border-tinta bg-tinta px-5 py-7 text-center text-papel sm:px-8 sm:py-9"
+          >
+            <div
+              class="patron-puntos-claro pointer-events-none absolute inset-0 opacity-30"
+              aria-hidden="true"
+            ></div>
+            <div class="relative">
+              <span
+                class="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-tinta bg-ambar text-tinta shadow-[4px_4px_0_0_#f3efe3]"
+              >
+                <app-icono nombre="whatsapp" [tamano]="30" />
+              </span>
+              <p class="etiqueta mt-4 text-salvia">{{ cita.negocio.nombre }}</p>
+              <h1
+                #tituloVerificacion
+                id="titulo-verificacion"
+                tabindex="-1"
+                class="mt-1 font-display text-[clamp(2.5rem,8vw,3.8rem)] uppercase leading-[0.9] outline-none"
+              >
+                Verifica tu número
+              </h1>
+              <p
+                class="mt-3 inline-flex items-center gap-2 rounded-full border-2 border-tinta bg-ambar px-3.5 py-1.5 font-mono text-[0.72rem] font-bold uppercase tracking-[0.1em] text-tinta"
+              >
+                <app-icono nombre="telefono" [tamano]="15" />
+                Último paso de tu reserva
+              </p>
+            </div>
+          </div>
+
+          <div class="p-5 sm:p-8">
+            <app-verificar-telefono
+              [token]="cita.gestionToken"
+              [mostrarTitulo]="false"
+              (verificado)="alVerificarTelefonoReserva($event)"
+              (actualizada)="alActualizarReserva($event)"
+              (recargar)="recargarTrasVerificacionReserva()"
+            />
+
+            <dl class="mt-4 overflow-hidden rounded-2xl border-2 border-tinta bg-white">
+              <div class="res-fila">
+                <div class="min-w-0">
+                  <dt class="etiqueta-sm text-oliva">Servicio</dt>
+                  <dd class="mt-0.5 text-[0.95rem] font-semibold leading-snug">
+                    {{ cita.servicioNombre }}
+                    <span class="font-normal text-oliva">· {{ cita.duracionMin }} min</span>
+                  </dd>
+                </div>
+              </div>
+              <div class="res-fila">
+                <div class="min-w-0">
+                  <dt class="etiqueta-sm text-oliva">Barbero</dt>
+                  <dd class="mt-0.5 text-[0.95rem] font-semibold leading-snug">
+                    {{ cita.barberoNombre }}
+                  </dd>
+                </div>
+              </div>
+              <div class="res-fila">
+                <div class="min-w-0">
+                  <dt class="etiqueta-sm text-oliva">Fecha y hora</dt>
+                  <dd class="mt-0.5 text-[0.95rem] font-semibold leading-snug">
+                    {{ fechaHoraCita(cita) }}
+                  </dd>
+                </div>
+              </div>
+            </dl>
+
+            @if (cita.retencionHasta) {
+              <div
+                class="mt-4 flex items-start gap-2.5 rounded-2xl border-2 border-tinta bg-ambar px-4 py-3 text-sm leading-snug text-tinta"
+              >
+                <app-icono nombre="reloj" [tamano]="18" class="mt-0.5 shrink-0" />
+                <p>
+                  <strong class="font-bold">Tu hora queda retenida hasta el {{ textoRetencion(cita) }}.</strong>
+                  Verifica tu número antes de ese plazo para que el negocio pueda confirmar tu cita.
+                </p>
+              </div>
+            }
+
+            <p class="mt-4 flex items-start gap-2 text-[0.84rem] leading-relaxed text-oliva">
+              <app-icono nombre="info" [tamano]="16" class="mt-0.5 shrink-0" />
+              <span>
+                ¿Cierras esta página? Tu reserva queda guardada: vuelve con
+                <strong class="font-semibold text-tinta">Gestionar mi cita</strong> y termina la
+                verificación cuando quieras.
+              </span>
+            </p>
+            <a
+              [routerLink]="['/b', cita.negocio.slug, 'cita', cita.gestionToken]"
+              class="btn btn-linea mt-4 w-full"
+            >
+              <app-icono nombre="calendario" [tamano]="18" />
+              Gestionar mi cita
+            </a>
+          </div>
+        </section>
       } @else if (citaCreada(); as cita) {
+        @let exito = resumenExito(cita);
         <!-- ===================== ÉXITO ===================== -->
         <section
           class="anim-subir overflow-hidden rounded-[28px] border-2 border-tinta bg-hueso shadow-bruto"
@@ -111,9 +215,11 @@
             ></div>
             <div class="relative">
               <span
-                class="anim-pop mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-tinta bg-lima text-tinta shadow-[4px_4px_0_0_#f3efe3]"
+                class="anim-pop mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-tinta text-tinta shadow-[4px_4px_0_0_#f3efe3]"
+                [class.bg-ambar]="exito.circulo === 'bg-ambar'"
+                [class.bg-lima]="exito.circulo === 'bg-lima'"
               >
-                <app-icono nombre="check" [tamano]="30" />
+                <app-icono [nombre]="exito.icono" [tamano]="30" />
               </span>
               <p class="etiqueta mt-4 text-salvia">{{ cita.negocio.nombre }}</p>
               <h1
@@ -122,24 +228,41 @@
                 tabindex="-1"
                 class="mt-1 font-display text-[clamp(2.7rem,8vw,4rem)] uppercase leading-[0.9] outline-none"
               >
-                Reserva recibida
+                {{ exito.titulo }}
               </h1>
               <p
-                class="mt-3 inline-flex items-center gap-2 rounded-full border-2 border-tinta bg-ambar px-3.5 py-1.5 font-mono text-[0.72rem] font-bold uppercase tracking-[0.1em] text-tinta"
+                class="mt-3 inline-flex items-center gap-2 rounded-full border-2 border-tinta px-3.5 py-1.5 font-mono text-[0.72rem] font-bold uppercase tracking-[0.1em] text-tinta"
+                [class.bg-ambar]="exito.badge === 'bg-ambar'"
+                [class.bg-lima]="exito.badge === 'bg-lima'"
+                [class.bg-naranja]="exito.badge === 'bg-naranja'"
+                [class.bg-papel]="exito.badge === 'bg-papel'"
               >
-                <app-icono nombre="reloj" [tamano]="15" />
-                Pendiente de confirmación
+                <app-icono
+                  [nombre]="cita.estado === 'PENDIENTE' ? 'reloj' : exito.icono"
+                  [tamano]="15"
+                />
+                {{ exito.etiqueta }}
               </p>
             </div>
           </div>
 
           <div class="p-5 sm:p-8">
+            @if (verificacionCompletada() && cita.estado === 'PENDIENTE') {
+              <p
+                class="mb-4 flex items-start justify-center gap-2 rounded-2xl border-2 border-tinta bg-lima px-4 py-3 text-center text-sm font-semibold leading-snug text-tinta"
+                role="status"
+                aria-live="polite"
+              >
+                <app-icono nombre="check" [tamano]="18" class="mt-0.5 shrink-0" />
+                <span>Número verificado. El negocio todavía debe confirmar tu cita.</span>
+              </p>
+            }
             <p class="text-center text-[0.95rem] leading-relaxed text-oliva">
-              <strong class="font-semibold text-tinta">El negocio debe confirmar tu cita.</strong>
-              Guarda tu enlace de gestión para reprogramar o cancelar dentro de la ventana permitida.
+              <strong class="font-semibold text-tinta">{{ exito.enfasis }}</strong>
+              {{ exito.resto }}
             </p>
 
-            @if (cita.retencionHasta) {
+            @if (exito.retencion && cita.retencionHasta) {
               <div class="mt-4 flex items-start gap-2.5 rounded-2xl border-2 border-tinta bg-ambar px-4 py-3 text-sm leading-snug text-tinta">
                 <app-icono nombre="reloj" [tamano]="18" class="mt-0.5 shrink-0" />
                 <p>
@@ -197,7 +320,7 @@
               </div>
             </dl>
 
-            <div class="mt-5 grid gap-3 sm:grid-cols-2">
+            <div [class]="exito.ics ? 'mt-5 grid gap-3 sm:grid-cols-2' : 'mt-5 grid gap-3'">
               <a
                 [routerLink]="['/b', cita.negocio.slug, 'cita', cita.gestionToken]"
                 class="btn btn-lima w-full"
@@ -205,14 +328,16 @@
                 <app-icono nombre="calendario" [tamano]="19" />
                 Gestionar mi cita
               </a>
-              <a
-                [href]="urlCalendario(cita.gestionToken)"
-                download
-                class="btn btn-linea w-full"
-              >
-                <app-icono nombre="reloj" [tamano]="18" />
-                Descargar .ics
-              </a>
+              @if (exito.ics) {
+                <a
+                  [href]="urlCalendario(cita.gestionToken)"
+                  download
+                  class="btn btn-linea w-full"
+                >
+                  <app-icono nombre="reloj" [tamano]="18" />
+                  Descargar .ics
+                </a>
+              }
             </div>
             <div class="mt-3 grid gap-3 sm:grid-cols-2">
               <button type="button" class="btn btn-linea w-full" (click)="copiarLinkCita(cita)">
@@ -225,8 +350,7 @@
               </button>
             </div>
             <p class="mt-2 text-center text-[0.78rem] leading-snug text-oliva">
-              Guarda o comparte tu link de gestión (es personal): te sirve para reprogramar o cancelar
-              antes de la cita. El archivo .ics solo agrega la cita a tu calendario.
+              {{ exito.nota }}
             </p>
 
             <a
@@ -680,8 +804,8 @@
                     <span class="text-[0.86rem] leading-snug text-tinta/85">
                       Acepto que
                       <strong class="font-semibold text-tinta">{{ negocio()?.nombre || 'la barbería' }}</strong>
-                      use mi nombre y celular para gestionar mi cita. Puedo retirar mi consentimiento
-                      cuando quiera.
+                      use mis datos para gestionar mi cita y me envíe avisos de mi cita por WhatsApp.
+                      Puedo darme de baja cuando quiera.
                     </span>
                   </label>
                   @if (errorConsentimiento()) {

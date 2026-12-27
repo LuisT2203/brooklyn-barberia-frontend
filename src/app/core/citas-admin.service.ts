@@ -36,6 +36,8 @@ export interface CitaAdmin {
   /** Retención de una reserva pública PENDIENTE (hora local sin offset); null si no aplica. */
   retencionHasta?: string | null;
   creadoEn: string;
+  /** `true` si el cliente ya verificó su teléfono por WhatsApp (las citas manuales no lo exigen). */
+  telefonoVerificado: boolean;
 }
 
 export interface BarberoAgenda {

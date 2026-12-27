@@ -22,6 +22,7 @@ import {
   accionRapidaCita,
   claseChipEstado,
   esEstadoCerrado,
+  esTelefonoSinVerificar,
   etiquetaEstadoCita,
   iconoEstadoCita,
   mensajeExitoAccion,
@@ -113,6 +114,7 @@ export class Agenda {
   readonly claseChipEstado = claseChipEstado;
   readonly accionRapidaCita = accionRapidaCita;
   readonly esEstadoCerrado = esEstadoCerrado;
+  readonly esTelefonoSinVerificar = esTelefonoSinVerificar;
   readonly formatearFechaCompleta = formatearFechaCompleta;
 
   // ---------------------------------------------------------------- Derivados
@@ -345,7 +347,8 @@ export class Agenda {
   }
 
   descripcionCita(cita: CitaAdmin): string {
-    return `${horaDeLocal(cita.inicio)}, ${cita.cliente.nombre}, ${cita.servicioNombre}, con ${cita.barberoNombre}. ${etiquetaEstadoCita(cita.estado, this.tieneAviso(cita))}. Abrir detalle de la cita.`;
+    const bloqueo = esTelefonoSinVerificar(cita) ? ' Teléfono sin verificar.' : '';
+    return `${horaDeLocal(cita.inicio)}, ${cita.cliente.nombre}, ${cita.servicioNombre}, con ${cita.barberoNombre}. ${etiquetaEstadoCita(cita.estado, this.tieneAviso(cita))}.${bloqueo} Abrir detalle de la cita.`;
   }
 
   topCita(cita: CitaAdmin): number {

@@ -79,6 +79,21 @@ export function esEstadoCerrado(estado: EstadoCita): boolean {
   );
 }
 
+/**
+ * Cita pública PENDIENTE con teléfono sin verificar por WhatsApp: se usa para mostrar el aviso
+ * "Teléfono sin verificar" en el panel. No bloquea la confirmación: el backend permite confirmar
+ * si el cliente está en opt-out y, si no lo está, responde 409 TELEFONO_NO_VERIFICADO.
+ */
+export function esTelefonoSinVerificar(
+  cita: Pick<CitaAdmin, 'estado' | 'origen' | 'telefonoVerificado'>,
+): boolean {
+  return (
+    cita.estado === 'PENDIENTE' &&
+    cita.origen === 'PUBLICA' &&
+    cita.telefonoVerificado === false
+  );
+}
+
 /** Acción rápida contextual para la lista móvil del dueño. */
 export function accionRapidaCita(estado: EstadoCita): AccionRapida | null {
   switch (estado) {

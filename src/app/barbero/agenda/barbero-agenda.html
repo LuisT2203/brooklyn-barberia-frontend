@@ -322,6 +322,12 @@
                               Próxima
                             </span>
                           }
+                          @if (vista.telefonoSinVerificar) {
+                            <span class="cita-chip cita-chip-aviso">
+                              <app-icono nombre="alerta" [tamano]="12" />
+                              Teléfono sin verificar
+                            </span>
+                          }
                           <span
                             class="cita-chip"
                             [class.cita-chip-atencion]="vista.esAtencion"
@@ -431,7 +437,12 @@
                           <p
                             class="font-mono text-[0.6rem] leading-snug font-bold tracking-[0.06em] text-oliva uppercase"
                           >
-                            Reserva pública pendiente · puedes confirmarla para asegurar tu horario
+                            @if (vista.telefonoSinVerificar) {
+                              Si el cliente no verificó su teléfono, no podrás confirmar hasta que lo
+                              verifique por WhatsApp (salvo que esté dado de baja de mensajes).
+                            } @else {
+                              Reserva pública pendiente · puedes confirmarla para asegurar tu horario
+                            }
                           </p>
                           <button
                             type="button"
