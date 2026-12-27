@@ -265,3 +265,33 @@
 .monograma-b[data-tono='papel'] {
   background: var(--color-papel);
 }
+
+.turnstile-caja {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 4.6rem;
+}
+
+.turnstile-widget {
+  width: 100%;
+  min-height: 4.1rem;
+}
+
+.turnstile-cargando {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 2px dashed color-mix(in srgb, var(--color-tinta) 25%, transparent);
+  border-radius: 1rem;
+  background: var(--color-papel);
+  color: var(--color-oliva);
+  font-size: 0.82rem;
+  font-weight: 600;
+  pointer-events: none;
+}

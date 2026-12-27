@@ -4,6 +4,7 @@ import {
   DestroyRef,
   ElementRef,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
@@ -44,6 +45,12 @@ import {
 import { guardarTokenTarjeta } from '../../core/tarjeta-util';
 import { fechaDeLocal, fechaEnLima, horaDeLocal } from '../../core/tiempo-lima';
 import { ToastService } from '../../core/toast.service';
+import {
+  TurnstileApi,
+  TurnstileWidgetId,
+  cargarTurnstile,
+  leerSiteKeyTurnstile,
+} from '../../core/turnstile';
 import { Icono, IconoNombre } from '../../shared/icono';
 import { VerificarTelefono } from '../../shared/verificar-telefono';
 
@@ -72,6 +79,11 @@ const BADGE_EXITO: Record<EstadoCita, string> = {
   EXPIRADA: 'bg-papel',
 };
 
+const MENSAJE_TURNSTILE_PENDIENTE = 'Completa la verificación para continuar.';
+const MENSAJE_TURNSTILE_CARGA =
+  'No pudimos cargar la verificación. Revisa tu conexión e inténtalo de nuevo.';
+const MENSAJE_TURNSTILE_ERROR = 'No pudimos completar la verificación. Inténtalo de nuevo.';
+
 /**
  * Wizard de reserva pública (/b/:slug/reservar): servicio → barbero habilitado → fecha y hora
  * reales → datos + consentimiento → resumen y confirmación (POST /api/publico/b/{slug}/citas).
@@ -98,6 +110,8 @@ export class Reserva {
   private solicitudHoras = 0;
   private servicioParamAplicado = false;
   private barberoParamPendiente: number | null = null;
+  private turnstileWidgetId: TurnstileWidgetId | null = null;
+  private turnstileMontaje = 0;
 
   readonly slug = signal('brooklyn');
   readonly catalogo = signal<CatalogoPublico | null>(null);
@@ -187,6 +201,15 @@ export class Reserva {
   readonly errorReserva = signal<string | null>(null);
   readonly codigoErrorReserva = signal<string | null>(null);
 
+  // Verificación humana (Cloudflare Turnstile): solo activa si hay site key pública.
+  readonly siteKeyTurnstile = signal('');
+  readonly turnstileActivo = computed(() => this.siteKeyTurnstile().length > 0);
+  readonly turnstileToken = signal<string | null>(null);
+  readonly turnstileEstado = signal<'inactivo' | 'cargando' | 'listo' | 'expirado' | 'error'>(
+    'inactivo',
+  );
+  readonly turnstileError = signal<string | null>(null);
+
   // Referencias del DOM
   private readonly contenedorWizard = viewChild<ElementRef<HTMLElement>>('wizard');
   private readonly tituloPaso = viewChild<ElementRef<HTMLElement>>('tituloPaso');
@@ -196,6 +219,7 @@ export class Reserva {
   private readonly inputNombre = viewChild<ElementRef<HTMLInputElement>>('inputNombre');
   private readonly inputCelular = viewChild<ElementRef<HTMLInputElement>>('inputCelular');
   private readonly inputConsent = viewChild<ElementRef<HTMLInputElement>>('inputConsent');
+  private readonly contenedorTurnstile = viewChild<ElementRef<HTMLElement>>('turnstileWidget');
 
   readonly pasoInfo = computed(() => this.pasos[this.paso() - 1]);
 
@@ -282,6 +306,25 @@ export class Reserva {
         this.barberoParamPendiente = null;
       }
       void this.cargarCatalogo(slug);
+    });
+
+    if (typeof window !== 'undefined') {
+      this.siteKeyTurnstile.set(leerSiteKeyTurnstile());
+    }
+    effect((onCleanup) => {
+      const siteKey = this.siteKeyTurnstile();
+      const contenedor = this.contenedorTurnstile()?.nativeElement;
+      if (!siteKey || !contenedor) {
+        return;
+      }
+      const montaje = ++this.turnstileMontaje;
+      void this.montarWidgetTurnstile(contenedor, siteKey, montaje);
+      onCleanup(() => {
+        if (this.turnstileMontaje === montaje) {
+          this.turnstileMontaje++;
+        }
+        this.destruirWidgetTurnstile();
+      });
     });
   }
 
@@ -551,9 +594,16 @@ export class Reserva {
     ) {
       return;
     }
+    if (this.turnstileActivo() && !this.turnstileToken()) {
+      this.errorReserva.set(MENSAJE_TURNSTILE_PENDIENTE);
+      this.codigoErrorReserva.set(null);
+      setTimeout(() => this.alertaReserva()?.nativeElement.focus(), 30);
+      return;
+    }
     this.enviando.set(true);
     this.limpiarErrorReserva();
     const inicio = `${this.fecha()}T${hora}`;
+    const turnstileToken = this.turnstileToken() ?? undefined;
     try {
       const cita = await this.api.crearReserva(this.slug(), {
         servicioId: servicio.id,
@@ -562,6 +612,7 @@ export class Reserva {
         nombre: this.nombre().trim().replace(/\s+/g, ' '),
         telefono: this.celular(),
         aceptaDatos: true,
+        ...(turnstileToken ? { turnstileToken } : {}),
       });
       this.citaCreada.set(cita);
       if (cita.tarjetaToken) {
@@ -580,6 +631,8 @@ export class Reserva {
         this.desplazarAlWizard();
       }, 30);
     } catch (error) {
+      // El token de Turnstile es de un solo uso: cualquier intento fallido reinicia el widget.
+      this.reiniciarTurnstile();
       const mensaje = mensajeErrorPublico(error, 'No pudimos completar tu reserva. Inténtalo de nuevo.');
       const codigo = codigoErrorPublico(error);
       this.errorReserva.set(mensaje);
@@ -712,8 +765,115 @@ export class Reserva {
     }, 30);
   }
 
+  /* --------------------- Verificación humana (Turnstile) ----------------- */
+
+  private async montarWidgetTurnstile(
+    contenedor: HTMLElement,
+    siteKey: string,
+    montaje: number,
+  ): Promise<void> {
+    this.turnstileEstado.set('cargando');
+    this.turnstileError.set(null);
+    this.turnstileToken.set(null);
+    try {
+      const api: TurnstileApi = await cargarTurnstile();
+      if (montaje !== this.turnstileMontaje || !contenedor.isConnected) {
+        return;
+      }
+      contenedor.innerHTML = '';
+      const id = api.render(contenedor, {
+        sitekey: siteKey,
+        size: 'flexible',
+        theme: 'light',
+        language: 'es',
+        callback: (token) => {
+          if (montaje !== this.turnstileMontaje) return;
+          this.turnstileToken.set(token);
+          this.turnstileError.set(null);
+          this.turnstileEstado.set('listo');
+          if (this.errorReserva() === MENSAJE_TURNSTILE_PENDIENTE) {
+            this.limpiarErrorReserva();
+          }
+        },
+        'expired-callback': () => {
+          if (montaje !== this.turnstileMontaje) return;
+          this.turnstileToken.set(null);
+          this.turnstileEstado.set('expirado');
+        },
+        'error-callback': () => {
+          if (montaje !== this.turnstileMontaje) return;
+          this.turnstileToken.set(null);
+          this.turnstileError.set(MENSAJE_TURNSTILE_ERROR);
+          this.turnstileEstado.set('error');
+        },
+      });
+      if (montaje !== this.turnstileMontaje || !contenedor.isConnected) {
+        try {
+          api.remove(id);
+        } catch {
+          // El contenedor ya fue retirado.
+        }
+        return;
+      }
+      this.turnstileWidgetId = id;
+      this.turnstileEstado.set('listo');
+    } catch {
+      if (montaje !== this.turnstileMontaje) return;
+      this.turnstileEstado.set('error');
+      this.turnstileError.set(MENSAJE_TURNSTILE_CARGA);
+    }
+  }
+
+  /** Reintenta cargar/renderizar el widget si falló la carga, hubo error o expiró. */
+  reintentarTurnstile(): void {
+    const contenedor = this.contenedorTurnstile()?.nativeElement;
+    const siteKey = this.siteKeyTurnstile();
+    if (!contenedor || !siteKey) return;
+    this.eliminarWidgetTurnstile();
+    this.turnstileToken.set(null);
+    this.turnstileError.set(null);
+    const montaje = ++this.turnstileMontaje;
+    void this.montarWidgetTurnstile(contenedor, siteKey, montaje);
+  }
+
+  /** Reinicia el widget (token de un solo uso) tras un intento fallido o al reservar otra cita. */
+  private reiniciarTurnstile(): void {
+    if (!this.turnstileActivo()) return;
+    this.turnstileToken.set(null);
+    const id = this.turnstileWidgetId;
+    if (id === null) return;
+    try {
+      if (typeof window !== 'undefined') {
+        window.turnstile?.reset(id);
+      }
+    } catch {
+      this.reintentarTurnstile();
+    }
+  }
+
+  private destruirWidgetTurnstile(): void {
+    this.eliminarWidgetTurnstile();
+    this.turnstileToken.set(null);
+    this.turnstileError.set(null);
+    this.turnstileEstado.set('inactivo');
+  }
+
+  private eliminarWidgetTurnstile(): void {
+    const id = this.turnstileWidgetId;
+    this.turnstileWidgetId = null;
+    if (id === null) return;
+    try {
+      if (typeof window !== 'undefined') {
+        window.turnstile?.remove(id);
+      }
+    } catch {
+      // El widget pudo haber sido retirado junto con su contenedor.
+    }
+  }
+
   /** Vuelve al paso 1 tras una reserva exitosa (para reservar otra cita). */
   reservarOtra(): void {
+    this.reiniciarTurnstile();
     this.citaCreada.set(null);
     this.verificacionPendiente.set(false);
     this.verificacionCompletada.set(false);

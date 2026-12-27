@@ -940,6 +940,80 @@
             }
           }
 
+          @if (turnstileActivo() && (paso() === 4 || paso() === 5)) {
+            <!-- ===================== VERIFICACIÓN HUMANA (TURNSTILE) ===================== -->
+            <div class="turnstile-bloque mt-6" role="group" aria-labelledby="turnstile-titulo">
+              <div class="flex items-start gap-2.5">
+                <span
+                  class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-tinta bg-lima"
+                  aria-hidden="true"
+                >
+                  <app-icono nombre="candado" [tamano]="18" />
+                </span>
+                <div class="min-w-0">
+                  <p id="turnstile-titulo" class="text-[0.88rem] leading-snug font-semibold text-tinta">
+                    Verificamos que eres una persona para proteger la agenda.
+                  </p>
+                  <p class="mt-0.5 text-[0.8rem] leading-snug text-oliva">
+                    Completa la verificación antes de confirmar tu reserva.
+                  </p>
+                </div>
+              </div>
+
+              <div class="turnstile-caja mt-3">
+                <div
+                  #turnstileWidget
+                  class="turnstile-widget"
+                  [attr.aria-busy]="turnstileEstado() === 'cargando' ? 'true' : null"
+                ></div>
+                @if (turnstileEstado() === 'cargando') {
+                  <div class="turnstile-cargando" role="status" aria-live="polite">
+                    <span class="cargando-spinner" aria-hidden="true"></span>
+                    Cargando verificación…
+                  </div>
+                }
+              </div>
+
+              @if (turnstileError()) {
+                <div
+                  class="mt-2 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between"
+                  role="alert"
+                >
+                  <p class="mensaje-error">
+                    <app-icono nombre="alerta" [tamano]="15" class="mt-px shrink-0" />
+                    <span>{{ turnstileError() }}</span>
+                  </p>
+                  <button
+                    type="button"
+                    class="btn btn-linea btn-sm min-h-11 shrink-0"
+                    (click)="reintentarTurnstile()"
+                  >
+                    <app-icono nombre="reiniciar" [tamano]="15" />
+                    Reintentar
+                  </button>
+                </div>
+              } @else if (turnstileEstado() === 'expirado') {
+                <div
+                  class="mt-2 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between"
+                  role="status"
+                  aria-live="polite"
+                >
+                  <p class="text-[0.82rem] leading-snug font-semibold text-ladrillo">
+                    La verificación expiró. Vuelve a completarla para continuar.
+                  </p>
+                  <button
+                    type="button"
+                    class="btn btn-linea btn-sm min-h-11 shrink-0"
+                    (click)="reintentarTurnstile()"
+                  >
+                    <app-icono nombre="reiniciar" [tamano]="15" />
+                    Reintentar
+                  </button>
+                </div>
+              }
+            </div>
+          }
+
           <!-- ===================== NAVEGACIÓN DEL WIZARD ===================== -->
           <div
             class="mt-7 flex flex-col-reverse gap-3 border-t-2 border-dashed border-tinta/15 pt-5 sm:flex-row sm:items-center sm:justify-between"

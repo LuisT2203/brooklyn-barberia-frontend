@@ -156,6 +156,8 @@ export interface CrearReservaPublicaPayload {
   nombre: string;
   telefono: string;
   aceptaDatos: boolean;
+  /** Token de Cloudflare Turnstile cuando la verificación humana está activa en la reserva. */
+  turnstileToken?: string;
 }
 
 /* ---------------------------- Tarjeta pública ---------------------------- */

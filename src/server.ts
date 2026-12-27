@@ -10,8 +10,10 @@ import express, {
   type Request,
   type Response as ExpressResponse,
 } from 'express';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { request as httpsRequest } from 'node:https';
+import { isIP } from 'node:net';
 import { hostname } from 'node:os';
 import { basename, join } from 'node:path';
 
@@ -83,6 +85,47 @@ app.use((req: Request, res: ExpressResponse, next: NextFunction) => {
   next();
 });
 
+/** Cabeceras de proxy/Cloudflare que nunca se reenvían tal cual llegan al backend. */
+const CABECERAS_PROXY = [
+  'forwarded',
+  'x-forwarded-for',
+  'x-forwarded-host',
+  'x-forwarded-proto',
+  'x-forwarded-port',
+  'x-real-ip',
+  'cf-connecting-ip',
+  'x-origin-verify',
+];
+
+/** Igualdad exacta de dos cadenas en tiempo constante (comparando sus digests SHA-256). */
+function tokensIguales(recibido: string, esperado: string): boolean {
+  const a = createHash('sha256').update(recibido).digest();
+  const b = createHash('sha256').update(esperado).digest();
+  return timingSafeEqual(a, b);
+}
+
+/**
+ * IP del cliente para los límites de la API. Solo confía en `CF-Connecting-IP` cuando la
+ * petición trae el `X-Origin-Verify` exacto que agrega la Transform Rule de Cloudflare
+ * (`ORIGIN_VERIFY_TOKEN`). Si el token falta/no coincide o la IP no es válida, usa la IP del
+ * socket sin confiar en headers entrantes. Nunca registra el token.
+ */
+function ipClienteConfiable(req: Request): string {
+  const esperado = process.env['ORIGIN_VERIFY_TOKEN'] ?? '';
+  const recibido = req.headers['x-origin-verify'];
+  const cfIp = req.headers['cf-connecting-ip'];
+  if (
+    esperado.trim().length > 0 &&
+    typeof recibido === 'string' &&
+    typeof cfIp === 'string' &&
+    tokensIguales(recibido, esperado) &&
+    isIP(cfIp.trim()) !== 0
+  ) {
+    return cfIp.trim();
+  }
+  return req.socket.remoteAddress ?? '';
+}
+
 function proxyApi(req: Request, res: ExpressResponse): void {
   let destino: URL;
   try {
@@ -98,20 +141,15 @@ function proxyApi(req: Request, res: ExpressResponse): void {
   const headersDestino: Record<string, string | string[] | undefined> = {
     ...req.headers,
   };
-  delete headersDestino['connection'];
-  delete headersDestino['keep-alive'];
-  delete headersDestino['transfer-encoding'];
-
-  const remoteAddress = req.socket.remoteAddress;
-  if (remoteAddress) {
-    const previo = req.headers['x-forwarded-for'];
-    const textoPrevio = Array.isArray(previo) ? previo.join(', ') : previo;
-    headersDestino['x-forwarded-for'] = textoPrevio
-      ? `${textoPrevio}, ${remoteAddress}`
-      : remoteAddress;
+  for (const cabecera of ['connection', 'keep-alive', 'transfer-encoding', ...CABECERAS_PROXY]) {
+    delete headersDestino[cabecera];
   }
-  headersDestino['x-forwarded-proto'] = headersDestino['x-forwarded-proto'] ?? 'http';
-  if (req.headers.host && !headersDestino['x-forwarded-host']) {
+
+  headersDestino['x-forwarded-for'] = ipClienteConfiable(req);
+  const protoEntrante = req.headers['x-forwarded-proto'];
+  headersDestino['x-forwarded-proto'] =
+    protoEntrante === 'https' || protoEntrante === 'http' ? protoEntrante : 'http';
+  if (req.headers.host) {
     headersDestino['x-forwarded-host'] = req.headers.host;
   }
 
@@ -186,6 +224,17 @@ app.get('/robots.txt', (_req: Request, res: ExpressResponse) => {
     .type('text/plain')
     .setHeader('Cache-Control', 'public, max-age=3600')
     .send(contenido);
+});
+
+// Configuración pública de runtime (Turnstile): archivo JS pequeño, sin caché y sin secretos.
+app.get('/config-publico.js', (_req: Request, res: ExpressResponse) => {
+  const siteKey = process.env['TURNSTILE_SITE_KEY'] ?? '';
+  const config = JSON.stringify({ turnstileSiteKey: siteKey });
+  res
+    .status(200)
+    .setHeader('Content-Type', 'application/javascript; charset=utf-8')
+    .setHeader('Cache-Control', 'no-store')
+    .send(`window.__BK_PUBLIC_CONFIG__ = ${config};`);
 });
 
 function escaparXml(valor: string): string {
